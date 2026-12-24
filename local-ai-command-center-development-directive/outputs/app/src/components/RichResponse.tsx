@@ -1,20 +1,11 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import {
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from 'recharts';
 import { CheckCircle2, Circle, ShieldCheck } from 'lucide-react';
 import { parseRich, type Block } from '../../shared/contracts';
 import { Button } from './ui/button';
-import { createContext, useContext, useState, isValidElement, type ReactNode } from 'react';
+import { createContext, isValidElement, lazy, Suspense, useContext, useMemo, useState, type ReactNode } from 'react';
+
+const RichChart = lazy(() => import('./RichChart'));
 type Interaction = {
   values: Record<string, boolean>;
   onChange?: (key: string, index: number, checked: boolean) => void;
@@ -48,7 +39,6 @@ function CodeView({ code, language, title }: { code: string; language?: string; 
     </div>
   );
 }
-const colors = ['#438ceb', '#edc16b', '#8caee0', '#f3db9e'];
 export function Markdown({ text }: { text: string }) {
   return (
     <div className="markdown">
@@ -322,31 +312,12 @@ function RichBlock({
           </svg>
         </div>
       );
-    case 'chart': {
-      const C = b.kind === 'bar' ? BarChart : LineChart;
+    case 'chart':
       return (
-        <div className="rich-card">
-          <b>{b.title}</b>
-          <div style={{ height: 240, minWidth: 0 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <C data={b.data}>
-                <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
-                <XAxis dataKey={b.x} />
-                <YAxis />
-                <Tooltip />
-                {b.series.map((s, i) =>
-                  b.kind === 'bar' ? (
-                    <Bar key={s} dataKey={s} fill={colors[i % 4]} />
-                  ) : (
-                    <Line key={s} dataKey={s} stroke={colors[i % 4]} dot={false} />
-                  ),
-                )}
-              </C>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <Suspense fallback={<div className="rich-card" role="status">Loading {b.title}…</div>}>
+          <RichChart block={b} />
+        </Suspense>
       );
-    }
   }
 }
 export function RichResponse({
@@ -360,7 +331,7 @@ export function RichResponse({
   values?: Record<string, boolean>;
   onChecklist?: Interaction['onChange'];
 }) {
-  const rich = parseRich(content);
+  const rich = useMemo(() => parseRich(content), [content]);
   return rich ? (
     <InteractionContext.Provider value={{ values, onChange: onChecklist }}>
       <div className="rich-response">

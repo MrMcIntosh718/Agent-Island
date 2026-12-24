@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowDownToLine,
@@ -100,7 +100,21 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [evidence, setEvidence] = useState<any[]>([]);
-  const [checklists, setChecklists] = useState<any[]>([]);
+  const [checklists, setChecklists] = useState<
+    { message_id: string; block_key: string; item_index: number; checked: number | boolean }[]
+  >([]);
+  const checklistValues = useMemo(() => {
+    const byMessage = new Map<string, Record<string, boolean>>();
+    for (const item of checklists) {
+      let values = byMessage.get(item.message_id);
+      if (!values) {
+        values = {};
+        byMessage.set(item.message_id, values);
+      }
+      values[`${item.block_key}:${item.item_index}`] = Boolean(item.checked);
+    }
+    return byMessage;
+  }, [checklists]);
   const [manifestOpen, setManifestOpen] = useState(false);
   const [manifestText, setManifestText] = useState('');
     const [handoffProgress, setHandoffProgress] = useState(0);
@@ -325,6 +339,7 @@ export function App() {
       URL.revokeObjectURL(url);
     });
   }
+  const activityEvents = useMemo(() => events.filter((event) => event.type !== 'model.delta'), [events]);
   const current = state.projects.find((p: any) => p.id === project);
   const pending = detail.approvals.filter(
     (a: any) => a.status === 'pending' && a.expires > Date.now(),
@@ -544,7 +559,7 @@ export function App() {
                 <Activity size={15} />
                 Activity{' '}
                 <span className="count">
-                  {events.filter((e) => e.type !== 'model.delta').length}
+                  {activityEvents.length}
                 </span>
               </button>
               <button
@@ -657,11 +672,7 @@ export function App() {
                         <RichResponse
                           content={m.content}
                           onApproval={setApproval}
-                          values={Object.fromEntries(
-                            checklists
-                              .filter((c) => c.message_id === m.id)
-                              .map((c) => [`${c.block_key}:${c.item_index}`, !!c.checked]),
-                          )}
+                          values={checklistValues.get(m.id)}
                           onChecklist={(blockKey, itemIndex, checked) =>
                             void action(async () => {
                               await api(`projects/${project}/checklists`, {
@@ -670,7 +681,7 @@ export function App() {
                                 itemIndex,
                                 checked,
                               });
-                              setChecklists((items: any[]) => [
+                              setChecklists((items) => [
                                 ...items.filter(
                                   (c) =>
                                     !(
@@ -745,9 +756,7 @@ export function App() {
                   {!events.length && (
                     <p className="muted">No recorded activity for this project.</p>
                   )}
-                  {events
-                    .filter((e) => e.type !== 'model.delta')
-                    .map((e) => (
+                  {activityEvents.map((e) => (
                       <div className="event" key={e.seq}>
                         <span className="tiny-dot" />
                         <div>
@@ -1079,11 +1088,20 @@ export function App() {
         onClose={() => setAttachmentPreview(null)}
         onConfirm={() => void confirmAttachments()}
         onRemove={(path) => {
-          const remaining = attachmentPreview!.files
-            .filter((f) => f.path !== path)
-            .map((f) => ({ path: f.path, kind: 'file' as const }));
-          if (!remaining.length) setAttachmentPreview(null);
-          else {const batch=attachmentPreview!;const files=batch.files.filter(f=>f.path!==path);setAttachmentPreview({...batch,id:`local-${crypto.randomUUID()}`,files,selections:remaining,totalBytes:files.reduce((sum,f)=>sum+f.bytes,0),status:'staged'});}
+          if (!attachmentPreview) return;
+          const files = attachmentPreview.files.filter((file) => file.path !== path);
+          setAttachmentPreview(
+            files.length
+              ? {
+                  ...attachmentPreview,
+                  id: `local-${crypto.randomUUID()}`,
+                  files,
+                  selections: files.map((file) => ({ path: file.path, kind: 'file' })),
+                  totalBytes: files.reduce((sum, file) => sum + file.bytes, 0),
+                  status: 'staged',
+                }
+              : null,
+          );
         }}
       />
       <Dialog
