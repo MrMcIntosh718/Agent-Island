@@ -1,0 +1,19 @@
+{
+  "projectId": "a924beaa-8c2a-4cda-b028-3681c2117591",
+  "checkpointId": "5084d4f9-dcd8-4350-83f7-a36fc9b4500c",
+  "createdAt": "2026-12-21T23:03:31.914Z",
+  "documentedModelAssignmentsPreserved": true,
+  "gooseExecutionEnabled": false,
+  "phase5Executed": false,
+  "productionApproved": false,
+  "liveModelInferenceDuringVerification": false,
+  "testResults": "test-results.json",
+  "browserChecks": [
+    "File and folder selection",
+    "Exact before-send snapshot preview",
+    "Explicit Use these files confirmation",
+    "Removal of demonstration attachments without sending",
+    "Context dashboard display",
+    "Blue black and gold palette observed"
+  ]
+}

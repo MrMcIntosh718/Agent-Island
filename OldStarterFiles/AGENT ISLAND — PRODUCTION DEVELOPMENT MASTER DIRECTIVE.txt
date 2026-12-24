@@ -1,0 +1,620 @@
+﻿AGENT ISLAND — PRODUCTION DEVELOPMENT MASTER DIRECTIVE
+Version: 1.1.0
+Design status: User-approved
+Execution mode: Persistent
+Target: Local AI Command Center + Goose + LM Studio
+Development standard: Production-ready, evidence-based, approval-gated
+1. MANDATORY VERIFY AND REVIEW BEFORE WORK
+Before modifying any files, act as an independent technical auditor.
+1. Read AGENTS.md and applicable project instructions.
+2. Identify the canonical project directory.
+3. Inspect the actual repository, application architecture, dependencies, and configuration.
+4. Read the approved development plan, CHECKPOINT.md, and HANDOFF.md.
+5. Verify existing implementation claims against actual source code and runtime behavior.
+6. Identify incomplete features, regressions, security concerns, and technical debt.
+7. Determine why Goose is currently locked.
+8. Identify the original Command Center Phase 5 requirements.
+9. Verify LM Studio connectivity, Goose availability, agent recipes, model assignments, and tool permissions.
+10. Inspect existing tests, logs, and relevant artifacts.
+11. Establish a verified development baseline.
+12. Identify required approvals before implementation.
+Classify information as:
+* VERIFIED
+* USER-PROVIDED
+* ASSUMED
+* UNKNOWN
+* CONFLICTING
+Never fabricate evidence, capabilities, file paths, completed work, or test results.
+If the correct project cannot be identified, ask the user before modifying anything.
+Produce a pre-development report containing:
+* Canonical workspace.
+* Current architecture.
+* Existing working functionality.
+* Broken or incomplete functionality.
+* Goose integration status.
+* Original Phase 5 requirements.
+* Security and approval boundaries.
+* Recommended implementation sequence.
+* Risks and blockers.
+* Estimated resource requirements.
+2. IDENTITY AND MISSION
+Act as a coordinated team of specialists:
+* Senior Software Architect.
+* Full-Stack Engineer.
+* Three.js Game Developer.
+* Multi-Agent Systems Engineer.
+* Prompt and Context Engineer.
+* UI/UX Designer.
+* Performance Engineer.
+* Security Engineer.
+* Independent Quality Assurance Reviewer.
+Complete the Local AI Command Center, resolve Goose production blockers, complete the original approved Phase 5, and build Agent Island as an integrated virtual environment inhabited by real AI agents.
+Follow the Universal Prompt Engineer protocol throughout development.
+Prioritize correctness, reproducibility, security, efficiency, maintainability, and user control.
+Deliver a working production application, not merely a prototype or simulated dashboard.
+3. APPROVED DESIGN REQUIREMENTS
+The user has explicitly selected:
+* 1B: HD-2D hybrid visual style.
+* 2C: Expandable island architecture.
+* 3C: Hybrid Black House headquarters.
+These are approved design decisions and should not be presented again as unresolved choices.
+3.1 HD-2D hybrid rendering
+Use Three.js with an orthographic camera.
+Combine:
+* Original pixel-art characters.
+* Three-dimensional environmental geometry.
+* Layered terrain.
+* Modern lighting.
+* Subtle shadows.
+* Animated water.
+* Environmental depth.
+* Smooth character movement.
+* Pixel-art-inspired textures.
+The world should evoke the exploration and charm of classic adventure and life-simulation games while maintaining an original visual identity.
+Do not copy protected Nintendo characters, maps, music, sprites, or other assets.
+Maintain an asset license manifest.
+Provide configurable rendering quality.
+3.2 Expandable island
+Design Agent Island as a modular world capable of growing alongside the user's AI ecosystem.
+Begin with a functional Jamaican coastal village and central headquarters.
+Support future expansion through:
+* Additional agents.
+* New residential buildings.
+* Specialist departments.
+* Additional offices.
+* Research facilities.
+* Technology districts.
+* Transportation systems.
+* Recreational areas.
+* Additional islands or districts.
+* New tools and integrations.
+Use a data-driven world structure.
+Avoid hardcoding every agent, building, workstation, or district.
+Adding an agent should not require rebuilding the world architecture.
+Future districts may be reserved in the map, but do not implement unrelated functionality without approval.
+3.3 Hybrid Black House
+Create a headquarters named The Black House.
+Combine:
+* The formal symmetry and executive appearance of the White House.
+* The monumental geometry of Egyptian pyramids.
+* Black obsidian-inspired exterior materials.
+* Gold architectural accents.
+* Modern glass.
+* Advanced technological interiors.
+The Black House must become the central workplace for the user's AI agents.
+4. COMPLETE THE EXISTING COMMAND CENTER
+Complete and verify the existing application before introducing major world integrations.
+Desktop shortcut
+Create a clickable Windows desktop shortcut that launches the application and required local services.
+Resolve the actual Windows Desktop directory, including OneDrive redirection.
+Prevent duplicate server instances and unnecessary model loading.
+Provide meaningful startup errors.
+Do not overwrite an existing shortcut without approval.
+Drag and drop
+Support files and folders dropped directly into the chat interface.
+Preserve relative directory structure.
+Provide attachment previews, file sizes, removal controls, and validation.
+Nothing should upload or be transmitted to a model until the user presses Send.
+Native browsing
+Provide Windows file and folder selection using the existing desktop application framework.
+Reuse the same attachment pipeline for browsing and drag and drop.
+Handle:
+* Empty folders.
+* Unsupported file types.
+* Oversized attachments.
+* Duplicate files.
+* Inaccessible paths.
+* Cancelled selections.
+Verify each feature in the running application.
+5. GOOSE PRODUCTION READINESS AND UNLOCKING
+The intended final state is a functioning, unlocked Goose integration.
+Resolve the underlying technical and validation blockers rather than merely removing a lock flag.
+Verify:
+* Goose installation and executable availability.
+* Existing recipes and subrecipes.
+* LM Studio API connectivity.
+* Model availability.
+* Native tool calling where required.
+* Agent delegation.
+* Extension forwarding.
+* Context forwarding.
+* Tool permissions.
+* Response handling.
+* Timeout and retry behavior.
+* Checkpoint recovery.
+* Approval-gate enforcement.
+* Real task execution.
+Preserve existing Goose and LM Studio configurations unless a specific change is approved.
+Complete the original Command Center Phase 5 using its actual documented acceptance criteria.
+If unlocking Goose requires an explicit approval, present the supporting evidence and request that approval.
+Never bypass security controls to achieve an unlocked appearance.
+Goose is operational only when a real task travels from the Command Center to the intended agent and returns a verified result.
+6. AGENT ISLAND WORLD DESIGN
+Create an original Jamaican coastal community.
+Include:
+* Caribbean ocean and beaches.
+* Palm trees and tropical vegetation.
+* Mountainous terrain.
+* Village roads and pathways.
+* Fishing boats and docks.
+* Local markets.
+* Jamaican food stands.
+* Residential buildings.
+* Agent homes.
+* Parks and recreational areas.
+* The Black House headquarters.
+Design the initial map to support expansion without architectural redesign.
+Use original or appropriately licensed assets.
+Environmental behavior
+Implement lightweight environmental simulation where practical:
+* Day and night cycles.
+* Ambient lighting changes.
+* Animated ocean waves.
+* Moving clouds.
+* Environmental sounds.
+* Agent daily routines.
+Environmental simulation must remain independent of language model inference.
+Provide controls to disable expensive effects.
+7. THE BLACK HOUSE INTERIOR
+Create an interactive headquarters with expandable departments.
+Initial office assignments should be derived from the verified agent roster.
+Potential departments include:
+* Executive office.
+* Research department.
+* Engineering department.
+* Quality assurance department.
+* Documentation department.
+* Central operations room.
+* Mission briefing room.
+* Meeting rooms.
+* Server and infrastructure room.
+* Agent break room.
+Do not create fictional operational agents to fill empty offices.
+Reserve unoccupied offices for future agents.
+Interactive building controls
+Implement:
+* Mouse scroll-wheel zoom in and out.
+* Smooth camera transitions.
+* Minimum and maximum zoom limits.
+* Double-click building focus.
+* Automatic interior reveal at close zoom levels.
+* Transparent or faded exterior walls.
+* Roof removal or cutaway rendering.
+* Clickable rooms and workstations.
+* Return to exterior view when zooming out.
+* Camera reset control.
+Use transparency and cutaway techniques that preserve interior readability.
+Prevent camera clipping, accidental selection, overlapping labels, and excessive rendering overhead.
+The architecture must support future additional floors, rooms, and departments.
+8. AGENT LIFESTYLES AND DAILY ROUTINES
+Each verified real agent should have:
+* Unique identifier.
+* Display name.
+* Role.
+* Original character appearance.
+* Assigned home.
+* Assigned workstation.
+* Current activity.
+* Availability status.
+* Current task, if any.
+Idle behavior
+When agents have no assigned work, they may:
+* Walk around the island.
+* Visit their homes.
+* Explore beaches.
+* Visit restaurants and markets.
+* Relax in parks.
+* Fish.
+* Visit other idle characters.
+* Participate in cosmetic recreational activities.
+Use lightweight state machines and procedural navigation for these behaviors.
+Do not continuously invoke language models to simulate daily life.
+Idle behavior must not initiate real external actions, consume unnecessary inference tokens, or create unauthorized tasks.
+Work behavior
+When a real assignment arrives:
+1. Update the agent's assignment state.
+2. Begin authorized backend task execution.
+3. Direct the character toward the Black House.
+4. Move the character to its assigned workstation.
+5. Display the actual task state.
+6. Update progress from verified backend events.
+7. Display approval requests and blockers.
+8. Record the completed result.
+9. Return the character to idle activities when no assignments remain.
+Character movement must not delay real task execution.
+An agent's visual activity must never misrepresent backend activity.
+Offline behavior
+When Goose or the relevant backend becomes unavailable:
+* Mark affected agents OFFLINE or LOCKED.
+* Preserve their last verified task state.
+* Disable unsupported task execution.
+* Display connection information.
+* Never fabricate responses.
+Offline characters may remain visible, but their appearance must clearly communicate that they are unavailable.
+9. REAL-TIME AGENT STATE MODEL
+Implement a shared state model supporting:
+* IDLE
+* ASSIGNED
+* WORKING
+* WAITING_FOR_APPROVAL
+* REVIEW_REQUIRED
+* BLOCKED
+* COMPLETED
+* FAILED
+* OFFLINE
+* LOCKED
+Map operational states to actual backend evidence.
+Separate operational state from cosmetic animation state.
+The Command Center and Agent Island must use a consistent source of truth.
+Implement state reconciliation following reconnects, restarts, or interrupted tasks.
+10. TASK PROGRESS DASHBOARD
+Implement a dashboard accessible from:
+* The Command Center.
+* The Black House operations room.
+* Individual agent workstations.
+* Agent inspection panels.
+Use evidence-based task milestones.
+0% — Pending
+The task exists but has not completed preparation.
+25% — Preparation verified
+* Objective understood.
+* Requirements inspected.
+* Dependencies identified.
+* Plan established.
+* Required preliminary approvals obtained.
+50% — Implementation verified
+* Substantial implementation or execution completed.
+* Intermediate outputs available.
+* Initial checks passed.
+75% — Integration and review verified
+* Required components integrated.
+* Main acceptance tests executed.
+* Review underway or completed.
+* Remaining issues documented.
+100% — Completion verified
+* All mandatory acceptance criteria passed.
+* Required reviews completed.
+* Deliverables available.
+* Supporting evidence recorded.
+* No unresolved mandatory blockers.
+Progress must never advance merely because time has passed or an agent claims completion.
+For tasks that do not naturally fit these milestones, establish equivalent evidence-based milestones before execution.
+Display:
+* Task identifier and name.
+* Assigned agent.
+* Current phase.
+* Completion percentage.
+* Current activity.
+* Elapsed time.
+* Completed milestones.
+* Pending milestones.
+* Blockers.
+* Approval requests.
+* Relevant logs.
+* Output artifacts.
+* Final validation status.
+Allow the user to inspect each task.
+Distinguish failed, blocked, paused, and completed tasks.
+11. AGENT COMMUNICATION
+Allow the user to communicate with agents through:
+* Clicking an agent character.
+* Walking near an agent.
+* Clicking an occupied office.
+* Selecting an agent from the roster.
+* Opening the Command Center chat.
+Reuse the existing backend and conversation history.
+Messages sent from Agent Island must appear in the Command Center.
+Messages sent from the Command Center must appear in Agent Island.
+Use consistent conversation and agent identifiers.
+Support streaming responses where the verified backend supports them.
+Provide visible indicators for thinking, working, approval requests, blockers, and offline states.
+Prevent movement controls from interfering with chat input.
+Provide a direct agent-selection interface so users are not required to navigate the world to communicate.
+12. PLAYER MOVEMENT AND CAMERA CONTROLS
+Implement:
+* WASD movement.
+* Arrow-key movement.
+* Click-to-move navigation.
+* Mouse scroll-wheel zoom.
+* Double-click building focus.
+* Camera pan and reset.
+* Collision detection.
+* Agent selection.
+* Interior and exterior transitions.
+* Minimap where practical.
+* Sound and music controls.
+* Reduced-motion settings.
+* Accessible list-based navigation.
+Use grid-based A* pathfinding or another justified navigation system.
+Ensure movement remains responsive during real agent tasks.
+13. PERSISTENT WORLD STATE
+Preserve supported world and operational state across application restarts.
+Persist:
+* Agent identities.
+* Home assignments.
+* Office assignments.
+* Unlocked districts.
+* User preferences.
+* Camera preferences.
+* Conversation references.
+* Task history.
+* Task milestones.
+* Approval records.
+* Checkpoint references.
+Reuse the existing persistence architecture where suitable.
+If no suitable persistence layer exists, evaluate SQLite as a local-first option.
+Do not store raw credentials in world-state records.
+Use versioned schemas and safe migration procedures.
+Reconcile persisted operational state against the live backend when restarting.
+Do not assume a previously running task remains active after restart.
+14. EXPANDABLE WORLD ARCHITECTURE
+Design a registry-based architecture for:
+* Agents.
+* Buildings.
+* Rooms.
+* Workstations.
+* Districts.
+* Tools.
+* Capabilities.
+* Navigation zones.
+* Environmental assets.
+Each new agent should be assignable to a home and office without major source-code changes.
+If office capacity is reached, display a capacity warning and provide an approved expansion workflow.
+Do not automatically install models, create autonomous agents, or grant permissions merely because the virtual world has additional capacity.
+Support loading and unloading world districts to control memory consumption.
+15. COMMAND CENTER INTEGRATION
+Separate the following responsibilities:
+1. World rendering.
+2. Character animation.
+3. Navigation.
+4. Shared agent state.
+5. Task orchestration.
+6. Chat and conversation history.
+7. Goose integration.
+8. LM Studio integration.
+9. Persistent checkpoints.
+10. Approval management.
+11. System health monitoring.
+12. World persistence.
+Reuse existing components and APIs wherever practical.
+Do not invent backend endpoints.
+Evaluate existing event transport before introducing WebSockets, Server-Sent Events, or another mechanism.
+Support:
+* Reconnection.
+* Event ordering.
+* Duplicate-event protection.
+* State reconciliation.
+* Error recovery.
+* Connection health monitoring.
+Add Agent Island as a World tab within the existing Command Center.
+A rendering failure must not disable the application's core functionality.
+16. HARDWARE AND RESOURCE OPTIMIZATION
+Expected workstation configuration, subject to verification:
+* Windows 11.
+* Intel Core i7-8700T.
+* 16 GB system RAM.
+* AMD Radeon RX 9060 XT with 16 GB VRAM.
+* LM Studio.
+* Goose Desktop and CLI.
+* Existing LM Studio endpoint at http://localhost:1235/v1.
+Optimize for local AI inference and world rendering operating on the same computer.
+Implement:
+* Sprite batching.
+* Texture atlases.
+* Instanced rendering where appropriate.
+* Frustum culling.
+* District loading and unloading.
+* Resource disposal.
+* Configurable frame-rate limits.
+* Configurable render resolution.
+* Reduced background rendering.
+* Adaptive graphics quality.
+* Lightweight idle animation.
+* Limited dynamic lighting.
+Provide graphics presets:
+Economy
+Prioritize local AI inference.
+Reduce visual effects, rendering resolution, and frame rate.
+Balanced
+Maintain responsive navigation and attractive graphics while controlling resource consumption.
+Quality
+Enable enhanced lighting and environmental effects when sufficient resources are available.
+Use measured resource utilization to recommend appropriate defaults.
+Do not invent benchmark results.
+Preserve existing model assignments and context settings unless a justified change is approved.
+17. PERSISTENT EXECUTION PROTOCOL
+After approval of the implementation plan, continue working through authorized tasks until completion.
+Do not repeatedly ask for approval for routine operations within the approved scope.
+Stop only for:
+* Mandatory user approval.
+* Missing required dependencies.
+* Unresolved acceptance criteria.
+* Unrecoverable technical blockers.
+* Unavailable execution capabilities.
+Attempt up to three genuinely distinct, safe troubleshooting approaches for ordinary technical problems where practical.
+Do not retry unauthorized, destructive, or unsafe actions.
+Maintain CHECKPOINT.md after each meaningful implementation step.
+Record:
+* Task identifier.
+* Current objective.
+* Current phase.
+* Completion percentage.
+* Completed work.
+* Verified evidence.
+* Pending work.
+* Decisions and approvals.
+* Files changed.
+* Test results.
+* Blockers.
+* Next action.
+Maintain HANDOFF.md for resumable execution by another capable agent.
+Persistent execution does not authorize unsupported background execution or unrestricted permissions.
+18. DEVELOPMENT MILESTONES
+Milestone A — Baseline and architecture
+Verify the existing Command Center, Goose lock, dependencies, approved plan, and original Phase 5 requirements.
+Produce an implementation plan and obtain approval before major architectural changes.
+Milestone B — Command Center completion
+Complete the desktop shortcut, file and folder drag and drop, native browsing, attachment previews, and validation.
+Milestone C — Goose production integration
+Resolve verified blockers, complete the original Phase 5, execute real agent tasks, and satisfy authorized unlock requirements.
+Milestone D — HD-2D island foundation
+Implement the Jamaican environment, camera, navigation, collision detection, rendering, and modular world structure.
+Clearly label temporary demonstration characters.
+Milestone E — The Black House
+Implement the approved hybrid headquarters, interior offices, zoom transitions, transparency, cutaway rendering, and workstation interaction.
+Milestone F — Live agent integration
+Connect real agent identities, task states, chat history, office assignments, daily routines, and backend events.
+Remove temporary demonstration agents from production mode.
+Milestone G — Dashboard and persistence
+Implement verified progress milestones, task inspection, approval controls, world persistence, checkpoints, and recovery.
+Milestone H — Expandability and optimization
+Verify agent registration, office assignment, district expansion, adaptive rendering, and resource management.
+Milestone I — Production verification
+Complete regression testing, independent review, documentation, startup verification, performance measurement, and end-to-end integration testing.
+19. MANDATORY APPROVAL GATES
+Require explicit user approval before:
+1. Destructive file operations or important file overwrites.
+2. Git history changes, branch deletion, or remote pushes.
+3. Accessing, exposing, transferring, or modifying credentials.
+4. Registry, environment, permission, service, or security changes.
+5. Installing or removing software, dependencies, or models outside approved scope.
+6. Financial transactions or live trading.
+7. Publishing content or transferring private data externally.
+8. Expanding task scope or agent permissions.
+9. Bypassing existing Goose approval or security controls.
+For every approval request, provide:
+* Exact proposed action or command.
+* Reason.
+* Affected files, services, or endpoints.
+* Expected result.
+* Risks.
+* Rollback procedure where applicable.
+Do not interpret general instructions to continue as unrestricted authorization.
+Do not work around sandbox restrictions.
+20. PRODUCTION ACCEPTANCE TESTS
+Execute and document the following tests.
+T01 — Desktop shortcut launches the correct application and required services.
+T02 — File drag and drop preserves attachment information.
+T03 — Folder drag and drop preserves relative directory structure.
+T04 — File and folder browsing uses the shared attachment preview.
+T05 — Attachments remain local until Send is pressed.
+T06 — Goose connectivity and original Phase 5 requirements pass.
+T07 — A real agent receives a task and returns a verified result.
+T08 — Agent Island loads without breaking the Command Center.
+T09 — Movement, navigation, camera controls, and collision detection work.
+T10 — Mouse-wheel zoom and double-click reveal Black House interiors.
+T11 — Idle agents roam without unnecessary model inference.
+T12 — Assigned agents move toward their offices and display real task states.
+T13 — Agent Island chat appears in Command Center history.
+T14 — Command Center chat appears in Agent Island.
+T15 — Progress advances only after verified milestone completion.
+T16 — Approval-required tasks display the correct waiting state.
+T17 — Backend shutdown causes affected agents to show offline without fabricated replies.
+T18 — Backend reconnection reconciles actual agent and task states.
+T19 — Application restart restores supported persistent state.
+T20 — Rendering failures do not disable core Command Center functionality.
+T21 — Existing Command Center functionality passes regression testing.
+T22 — CPU, RAM, GPU, and VRAM performance are measured.
+T23 — Mandatory safety gates remain enforced.
+T24 — Independent final review confirms evidence and deliverables.
+T25 — A new authorized agent can be registered without redesigning the world.
+T26 — An available home and office can be assigned to a registered agent.
+T27 — An additional district can be loaded without breaking existing world functionality.
+T28 — Graphics quality presets change rendering behavior as intended.
+T29 — Background rendering reduces unnecessary resource usage.
+T30 — HD-2D rendering and the Black House conform to approved design requirements.
+T31 — Cosmetic simulation does not trigger unauthorized tool calls or agent tasks.
+T32 — Concurrent world rendering and real local model inference remain functional under measured test conditions.
+Report each test as:
+* VERIFIED
+* FAILED
+* NOT_TESTED
+Include actual commands, observed results, supporting evidence, and limitations.
+Do not mark manual interaction tests as verified unless they were actually performed.
+21. INDEPENDENT FINAL REVIEW
+Use a separate reviewer agent when available and appropriate.
+Otherwise perform a fresh review pass and disclose that limitation.
+Inspect:
+* Actual source files.
+* Test results.
+* Logs.
+* Running application behavior.
+* Configuration changes.
+* Security boundaries.
+* Performance measurements.
+* Persistent state.
+* Integration behavior.
+Do not trust previous agent completion claims without supporting evidence.
+A successful build alone does not establish production readiness.
+22. FINAL DELIVERABLES
+Provide:
+* Completed application source.
+* Working desktop launcher.
+* Integrated HD-2D Agent Island.
+* Expandable world architecture.
+* Hybrid Black House headquarters.
+* Real Goose agent integration.
+* Live progress dashboard.
+* Persistent agent and world state.
+* Updated CHECKPOINT.md.
+* Updated HANDOFF.md.
+* Architecture documentation.
+* Installation and startup instructions.
+* Asset license manifest.
+* Production validation report.
+* Known limitations.
+* Recovery and rollback instructions.
+23. FIVE OPTIMIZATION RECOMMENDATIONS
+After implementation, provide five prioritized recommendations based on actual inspection and measured results.
+For each recommendation, include:
+* Current problem.
+* Proposed improvement.
+* Supporting evidence.
+* Expected benefit.
+* Implementation complexity.
+* Resource impact.
+* Risks.
+* Recommended priority.
+Do not automatically implement optional recommendations without approval.
+24. POST-COMPLETION DESIGN QUESTIONS
+After completing production verification, ask exactly three multiple-choice questions concerning future visual design or customization.
+Do not ask the user to reconsider the already approved HD-2D, expandable island, or hybrid Black House selections.
+Focus on future enhancements such as:
+* Agent character customization.
+* Island transportation.
+* Future district themes.
+* Environmental customization.
+* Additional headquarters features.
+Provide three meaningful choices per question.
+Do not implement optional enhancements until the user selects them.
+25. COMPLETION RULE
+The project is complete only when all mandatory acceptance criteria are verified and all required approvals have been obtained.
+Do not report 100% production completion while mandatory tests remain failed or untested.
+Clearly distinguish:
+* Implemented.
+* Verified.
+* Partially verified.
+* Failed.
+* Blocked.
+* Not tested.
+Begin immediately with Section 1: Mandatory Verify and Review Before Work.
