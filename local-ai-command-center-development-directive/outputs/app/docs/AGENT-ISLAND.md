@@ -1,15 +1,25 @@
 # Agent Island architecture and startup
 
-Agent Island is the World tab in the Local AI Command Center, served on loopback port 4317. The canonical app is `D:\Projects&Ideas\local-ai-command-center-development-directive\outputs\app`. The numbered development plan is `D:\Projects&Ideas\Agent Island\Plan.md` and ends at Phase 5. The companion `outputs/Plan.md` defines milestones A–I and the master directive defines T01–T32.
+Agent Island is the World tab in the Local AI Command Center, served on loopback port 4317. The Git-connected project folder is `C:\Users\Professor X\Downloads\Agent Island`, with the app at `C:\Users\Professor X\Downloads\Agent Island\local-ai-command-center-development-directive\outputs\app`. Its Git remote is `https://github.com/MrMcIntosh718/Agent-Island.git`, on `main`. The numbered development plan and checkpoints are kept separately in `D:\Projects&Ideas\Agent Island`.
 
 ## Start and use
 
 ```powershell
-Set-Location -LiteralPath 'D:\Projects&Ideas\local-ai-command-center-development-directive\outputs\app'
+Set-Location -LiteralPath 'C:\Users\Professor X\Downloads\Agent Island\local-ai-command-center-development-directive\outputs\app'
+npm run build
 npm run start
 ```
 
-Open http://127.0.0.1:4317/ and select an approved project, then World. The Windows Desktop shortcut uses `launch-local.ps1` to detect an existing server and start it only when necessary. Build with `npm run build` when development source changes. The already-installed LM Studio service uses port 1235; select an already-loaded model. Agent Island will never load models or start native Goose tasks from its World controls.
+Open http://127.0.0.1:4317/ and select a project, then choose **World**. `npm run build` refreshes the production files before startup. Stop the server with Ctrl+C in the same terminal. `launch-local.ps1` can also start the local production build and avoid starting a second server when one already responds on 4317. The local model endpoint is configured in the Command Center. Choose a model that is already loaded. Agent Island does not load models or start native Goose tasks from its World controls.
+
+## Quick controls
+
+- Use WASD or the arrow keys to walk, or click a walkable point. Drag to orbit, right-drag to pan, scroll to zoom, and use **Reset camera** to return to the isometric view. Choose an agent in **Camera** to follow it.
+- Click an available agent to open its chat. Pick a loaded model before sending a prompt. The chat response streams into the conversation.
+- Open **World settings** to choose Manual, Plan then approve, or Autonomous task mode. In approval mode, review the objective and explicitly approve or deny it. Review the returned result before accepting it.
+- **Summon to HQ** or Alt+J gathers visible agents. It starts no task.
+- Idle movement and construction are scripted locally and do not request model inference.
+- Offline or locked roster states are visible in the sidebar. They do not prevent the World scene from opening.
 
 - Walk with WASD or arrows, click a walkable destination, drag to orbit, right-drag to pan, scroll to zoom, and reset the camera. A* routes around obstacles and the shoreline.
 - Enter Black House by double-clicking the headquarters, scrolling in far enough, or pressing Enter Black House. Click an occupied desk or an agent sprite to open the chat. The cutaway contains Operations, Engineering and Research workstations. Locked/ offline agents remain visibly unavailable.
@@ -32,7 +42,7 @@ Open http://127.0.0.1:4317/ and select an approved project, then World. The Wind
 ## Verification commands
 
 ```powershell
-Set-Location -LiteralPath 'D:\Projects&Ideas\local-ai-command-center-development-directive\outputs\app'
+Set-Location -LiteralPath 'C:\Users\Professor X\Downloads\Agent Island\local-ai-command-center-development-directive\outputs\app'
 npm run build
 npm test
 npm run test:http

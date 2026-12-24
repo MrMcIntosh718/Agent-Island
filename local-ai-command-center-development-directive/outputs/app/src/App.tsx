@@ -30,6 +30,8 @@ import { AttachmentReview } from './components/AttachmentReview';
 import { AgentIsland } from './components/AgentIsland';
 import { WorldTasks } from './components/WorldTasks';
 import { ContextDashboard } from './components/ContextDashboard';
+import { WishConsole } from './components/WishConsole';
+import { RuntimeStrip } from './components/RuntimeStrip';
 import type { AttachmentBatch, FileSelection } from '../shared/attachments';
 import { completionTarget, insertCompletion, referenceFor, type FileEntry } from '../shared/files';
 let sessionToken = '';
@@ -598,6 +600,7 @@ export function App() {
                 Context
               </button>
               <button className={tab === 'world' ? 'active' : ''} onClick={() => setTab('world')}>World</button>
+              <button className={tab === 'genie' ? 'active' : ''} onClick={() => setTab('genie')}>Genie</button>
               <span className="private-label">
                 <Shield size={12} /> PRIVATE SESSION
               </span>
@@ -732,6 +735,11 @@ export function App() {
                       </div>
                     </article>
                   ))}
+                </>
+              ) : tab === 'genie' ? (
+                <>
+                  <RuntimeStrip request={api} />
+                  <WishConsole request={api} />
                 </>
               ) : tab === 'context' ? (
                 <ContextDashboard

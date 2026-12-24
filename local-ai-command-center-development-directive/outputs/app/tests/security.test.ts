@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseRich, richSchema } from '../shared/contracts.ts';
@@ -198,7 +198,7 @@ describe('recovery and filesystem boundary', () => {
     writeFileSync(path.join(root, 'ok.txt'), 'safe');
     writeFileSync(path.join(sibling, 'secret.txt'), 'secret');
     expect(confinedPath(root, 'ok.txt').toLowerCase()).toBe(
-      path.join(root, 'ok.txt').toLowerCase(),
+      realpathSync.native(path.join(root, 'ok.txt')).toLowerCase(),
     );
     expect(() => confinedPath(root, '../root-other/secret.txt')).toThrow('escapes');
   });

@@ -1,6 +1,22 @@
 # User guide
 
-Start the server and open `http://127.0.0.1:4317`. Add a project by entering an existing absolute directory. This records a canonical approved root without editing project files. Select an already-loaded model explicitly. An empty model selector means no loaded model is available; this app will not load one.
+## Start and stop
+
+The Git-connected project folder is `C:\Users\Professor X\Downloads\Agent Island`. The app lives at `C:\Users\Professor X\Downloads\Agent Island\local-ai-command-center-development-directive\outputs\app`.
+
+In PowerShell, run:
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\Professor X\Downloads\Agent Island\local-ai-command-center-development-directive\outputs\app'
+npm run build
+npm run start
+```
+
+Then open [http://127.0.0.1:4317](http://127.0.0.1:4317). Leave that terminal open while using Agent Island. Press Ctrl+C in that terminal to stop the local server. The app serves only on loopback. It does not install a service or start automatically with Windows.
+
+## First use
+
+Add a project by entering an existing absolute directory. This records a canonical approved root without editing project files. Select an already-loaded model explicitly. An empty model selector means no loaded model is available. This app will not load one. Choose **World** for the island and **Genie** for scripted effects and local runtime status. Ambient motion and construction do not call a model.
 
 Enter sends a message; Shift+Enter adds a newline. Type `/` for enabled commands. The command-registry dialog can enable/disable built-in handlers; it cannot register executable shell commands. Theme choice and selected project are remembered locally. Model choices are explicit and do not overwrite Goose assignments.
 

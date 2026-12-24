@@ -256,7 +256,7 @@ describe('persistent project workflows', () => {
     contexts.push(reopened);
     expect(reopened.store.get('SELECT content FROM messages')?.content).toBe('persistent fixture');
     expect(reopened.store.all('SELECT * FROM evidence').length).toBeGreaterThan(0);
-    expect(reopened.store.get('PRAGMA user_version')?.user_version).toBe(5);
+    expect(reopened.store.get('PRAGMA user_version')?.user_version).toBe(6);
     expect(reopened.store.get("SELECT name FROM sqlite_master WHERE name='world_agent_profiles'")?.name).toBe('world_agent_profiles');
     expect(reopened.store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='world_tasks'")?.name).toBe('world_tasks');
   });
