@@ -21,8 +21,6 @@ it('logs dry runs, validates strict effects, and undoes applied effects newest-f
   });
   const fetchMock = vi.fn(async (url: string | URL | Request) => {
     const address = String(url);
-    if (address === 'http://localhost:1234/api/v0/models')
-      return Response.json({ data: [{ id: 'fixture', state: 'loaded', loaded_context_length: 8192 }] });
     if (address === 'http://localhost:1235/api/v0/models')
       return Response.json({ data: [{ id: 'fixture', state: 'loaded', loaded_context_length: 8192 }] });
     if (address === 'http://localhost:1235/v1/chat/completions') {

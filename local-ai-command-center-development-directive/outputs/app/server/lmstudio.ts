@@ -1,6 +1,8 @@
-export const BASE = 'http://localhost:1235/v1';
+const origin = 'http://localhost:1235';
+export const BASE = `${origin}/v1`;
+export const nativeModelsUrl = `${origin}/api/v0/models`;
 export async function loadedModels() {
-  const r = await fetch('http://localhost:1235/api/v0/models', {
+  const r = await fetch(nativeModelsUrl, {
     signal: AbortSignal.timeout(4000),
     redirect: 'error',
   });

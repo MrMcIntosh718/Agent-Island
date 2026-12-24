@@ -1,5 +1,6 @@
 import os from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { BASE, nativeModelsUrl } from './lmstudio.ts';
 
 export type RuntimeTierName = '16gb-tier' | '32gb-tier';
 
@@ -231,8 +232,6 @@ export function boundSnapshot(
   };
 }
 
-const V0_URL = 'http://localhost:1234/api/v0/models';
-const V1_URL = 'http://localhost:1234/v1/models';
 
 export class RuntimeController {
   readonly tier: RuntimeTier;
@@ -263,7 +262,7 @@ export class RuntimeController {
     let reportedContextLength: number | null = null;
     let modelId: string | null = null;
     try {
-      const r = await fetch(V0_URL, {
+      const r = await fetch(nativeModelsUrl, {
         signal: AbortSignal.timeout(this.probeTimeoutMs),
         redirect: 'error',
       });
@@ -293,7 +292,7 @@ export class RuntimeController {
     }
     if (!contextLength) {
       try {
-        const r = await fetch(V1_URL, {
+        const r = await fetch(`${BASE}/models`, {
           signal: AbortSignal.timeout(this.probeTimeoutMs),
           redirect: 'error',
         });
