@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $desktop = [Environment]::GetFolderPath('DesktopDirectory')
 if (-not (Test-Path -LiteralPath $desktop -PathType Container)) { throw 'Windows Desktop directory unavailable.' }
-$target = Join-Path $desktop 'Agent Island.lnk'
+$target = Join-Path $desktop 'Local AI Command Center.lnk'
 if (Test-Path -LiteralPath $target) { throw 'Shortcut exists. Inspect it before replacing it.' }
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($target)

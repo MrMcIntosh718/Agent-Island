@@ -161,4 +161,4 @@ Phase 1 documentation updated. Implementation and builds are pending. See Plan.m
 
 - **Tested now.** The production database reported user_version 6 while lacking `world_tasks`. An additive v7 migration recreates the missing table and index. Existing project data was retained, with one project still present after startup.
 - **Tested now.** Regression suite passes 59/59, production build passes, and the actual production server booted on 4317. `/api/session` and authenticated `/api/state` returned successfully. Test server was stopped after verification.
-- **Tested now.** The Desktop shortcut now points to the canonical Downloads checkout's `launch-local.ps1` and is named `Agent Island.lnk`. The source shortcut-creation script and user guide use the same name.
+- **Tested now.** The Desktop shortcut is named `Local AI Command Center.lnk` and points to the canonical Downloads checkout's `launch-local.ps1`. The source shortcut-creation script and user guide use the same name.

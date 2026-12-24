@@ -14,7 +14,7 @@ npm run start
 
 Then open [http://127.0.0.1:4317](http://127.0.0.1:4317). Leave that terminal open while using Agent Island. Press Ctrl+C in that terminal to stop the local server. The app serves only on loopback. It does not install a service or start automatically with Windows.
 
-You can also double-click **Agent Island** on the Windows Desktop. It runs `launch-local.ps1`, starts the production server only if it is not already available, and opens the app in your browser.
+You can also double-click **Local AI Command Center** on the Windows Desktop. It runs `launch-local.ps1`, starts the production server only if it is not already available, and opens the app in your browser.
 
 ## First use
 
