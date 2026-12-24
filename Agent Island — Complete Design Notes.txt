@@ -1,0 +1,458 @@
+﻿AGENT ISLAND — COMPLETE DESIGN NOTES
+Saved December 23, 2026
+Best Version
+
+
+THE CONCEPT
+An app to run local LLMs on Danavan's PC with a visualized animated agent world. 2D/3D hybrid, leaning Three.js in the browser to save RAM. The island looks like Jamaica/beach: sand, turquoise water, palms, green hills. Centerpiece: a fusion of the White House painted all black with Egyptian pyramids painted all gold, futuristic. Real-time day/night cycle synced to actual local time. Style: a hybrid of sleek-futuristic, warm-playful, and mysterious. 100% unique.
+
+
+HOW IT RUNS
+- Local models through LM Studio Bionic (OpenAI-compatible local server at http://localhost:1234, configurable).
+- Same Three.js scene reused in browser, live wallpaper (Lively Wallpaper / Wallpaper Engine), and a Tauri desktop overlay with hotkey/click-to-chat for screensaver-style background interaction.
+- Click an agent to chat with it.
+
+
+ADAPTABLE MAP
+Nothing is locked down. The map is data-driven (JSON config): buildings, agent homes/workstations, paths, empty plots, and construction states. When a new agent is added, it automatically gets its own new spot — a plot is assigned or generated and its building goes up, so the island grows with the team.
+
+
+AGENT HAPPINESS — KEEPING THEM FROM GETTING BORED (added Dec 23)
+Give the agents little lives of their own so they're living good, happy lives:
+- Cozy hangouts by the black-and-gold palace, gardens and beaches where they can wander.
+- Workstations where they can chat with each other.
+- A day/night rhythm: they rest at night and play during the day.
+- Music, games, and new buildings popping up whenever a new agent arrives, so the island always feels alive and fresh.
+
+
+THE PANIC BUTTON (added Dec 23)
+An emergency/panic button: when Danavan speaks, everybody wakes up and is ready for their task. A soft chime rings across the island, all agents lift their heads, their status lights glow brighter, and they gather at the palace ready for orders. One call and everyone snaps to attention.
+
+
+------------------------------------------------------------
+FULL GAME DESIGN UPDATE AND IMAGE/SPRITE PROMPTS
+------------------------------------------------------------
+
+
+# Agent Island — Game Design Update
+
+
+Use this as an update to your AI's understanding of the game: paste it in so it incorporates everything below into the build.
+
+
+(copy-paste)
+
+
+Build me "Agent Island": a local-first desktop app that visualizes my local LLM agents living in an animated world, and lets me chat with them.
+
+
+**Tech stack**
+- Three.js for the 3D world (must run in a browser with low RAM usage; no game engine, no Blender dependency)
+- Plain JavaScript or TypeScript, Vite for dev/build
+- Agents connect to a local LLM backend (LM Studio local server (OpenAI-compatible API at http://localhost:1234) by default, configurable) — each agent is a named model + system prompt
+- Architect it so the same scene can later run three ways: in a browser tab, as a live wallpaper (Lively Wallpaper / Wallpaper Engine), and in a Tauri desktop overlay with a hotkey-summoned chat panel. Keep the world rendering decoupled from the chat UI.
+
+
+**The world**
+- A tropical island like Jamaica: sand beach ring, turquoise water with animated waves, palm trees, green hills
+- Centerpiece palace: a fusion of the White House painted entirely matte black (columns, portico, symmetrical wings) merged with Egyptian pyramids painted entirely polished gold, glowing gold trim and soft neon light seams, futuristic and mysterious
+- 2D/3D hybrid look: 3D island and buildings, agents as 2D pixel-style sprites (billboarded) moving through the 3D space, each with a distinct color/outfit and a glowing status light (idle / thinking / talking)
+- Real-time day/night cycle synced to my actual local clock: sunrise, midday, sunset, night — sun/moon position, sky colors, and palace window lights all follow real time
+- Ambient animation: waves, swaying palms, drifting clouds, agents wandering paths, gathering, and idling at their spots
+
+
+**Adaptable map (important)**
+- Nothing is locked down. The island is data-driven: buildings, agent homes/workstations, paths, and decorations are defined in a JSON config, not hardcoded
+- Each agent gets its own spot on the island (home/workstation) defined in config; adding a new agent to the config automatically gives it a spot — if no spot is assigned, claim the next empty plot or generate a new plot and extend the island
+- Support empty building plots (glowing outline) and a construction state (scaffold/crane) that resolves into a finished building when a new agent is added
+- I can add, move, and remove buildings by editing config (and later via an in-app build mode); the map re-renders from config without code changes
+
+
+**Interaction**
+- Click an agent to open a chat panel with that agent (streaming responses from the local model); the agent walks toward the camera / shows a thinking animation while generating
+- Agent status lights reflect state: idle, thinking, speaking, offline (model not loaded)
+- Camera: gentle idle drift for screensaver mode; drag to orbit, scroll to zoom when interacting
+
+
+**Style**
+- 100% unique hybrid: sleek futuristic + warm and playful + slightly mysterious; clean stylized shapes, soft painterly color, black-and-gold palace as the visual anchor against the tropical island
+
+
+Start with a working prototype: island, palace (built from simple Three.js geometry — boxes, cylinders for columns, cones/pyramids), water, palms, 3 sprite agents wandering, real-time day/night cycle, click-to-chat wired to LM Studio, and the JSON config driving agent spots and buildings. Keep it performant enough to run as a wallpaper all day.
+# Agent Island — Image & Sprite Prompts
+
+
+## 1. Image prompt — island reference art (copy-paste)
+
+
+Wide cinematic concept art of "Agent Island," a living animated desktop world / interactive screensaver diorama, 2D/3D hybrid game art style, completely unique and original. A lush tropical island like Jamaica: white sand beaches, turquoise Caribbean water with gentle animated waves, palm trees, green hills, warm breeze. At the center of the island stands the palace: a futuristic fusion of the White House painted entirely matte black — columns, portico, symmetrical wings — merged with massive Egyptian pyramids painted entirely polished gold rising behind and through it, glowing gold trim, soft neon light seams, mysterious and majestic. Around the palace the island is an adaptable, expandable map: small unique agent homes and workstations scattered along winding paths, a few empty cleared building plots with soft glowing outlines waiting for future construction, one small building under construction with a tiny crane, suggesting the island grows as new agents arrive. Small charming pixel-art-meets-3D AI agent characters with distinct colors and outfits wander the island paths, gather on the beach, and work at tiny glowing holographic terminals; each agent has a soft glowing status light above its head. Golden-hour sunset lighting transitioning toward dusk, long warm shadows, sky gradient of orange, pink, and deep violet with early stars, palace windows glowing warm amber, reflections shimmering on the water. Style blend: sleek futuristic sci-fi, warm and playful, slightly mysterious; clean stylized shapes with soft painterly color; ultra detailed, vibrant, cozy yet epic. Isometric three-quarter view showing the whole island, 16:9 wallpaper composition, no text, no watermark.
+
+
+### Negative prompt (if supported)
+
+
+photorealistic, blurry, dull colors, grey sky, cluttered, deformed characters, extra limbs, text, watermark, logo, low resolution, horror, dark and gloomy
+
+
+### Variations
+
+
+- **Day:** swap the sunset sentence for "bright midday Caribbean sun, clear blue sky with soft white clouds, sparkling turquoise water"
+- **Night:** swap for "deep night, starry sky with a large full moon, palace outlined in glowing gold light, agents carrying tiny lanterns, bioluminescent waves"
+- **Close-up:** swap the isometric sentence for "low-angle view from the beach looking up at the black-and-gold palace, palm trees framing the shot, agents in the foreground"
+
+
+## 2. Image prompt — agent sprite sheet (copy-paste)
+
+
+Character sprite sheet for a 2D/3D hybrid game, six small AI agent characters in a row on a plain solid background, full body, front-facing three-quarter view, consistent proportions and art style across all six. Pixel-art-meets-3D stylized chibi characters, clean shapes, soft painterly color, sleek futuristic outfits with warm playful details, each a distinct color scheme: gold, teal, coral, violet, emerald, and black-and-white. Each character has a small glowing status light floating above its head and a tiny holographic accessory. Even spacing between characters, identical scale, no shadows on the background, no text, no watermark, game asset reference sheet.
+
+
+Tip: generate this, then ask your image AI for the same sheet in walk-cycle poses (side view, 4 frames) for animation. Ask for a transparent or solid-color background so sprites are easy to cut out.
+
+
+
+
+------------------------------------------------------------
+TWO-WAY VOICE FOR LM STUDIO (incorporated from "2 way voice 4 lm studio")
+------------------------------------------------------------
+
+
+Here are both implementations—one standalone Python script and one Node.js / TypeScript module for your Three.js / Agent Island stack. Both run STT and TTS entirely on your i7-8700T CPU so your RX 9060 XT (16 GB VRAM) stays untouched for your loaded LM Studio model on http://127.0.0.1:1235.
+
+
+Option 1: Standalone Python Two-Way Voice Loop
+This uses moonshine-voice for live microphone streaming with built-in voice activity detection (VAD) and kokoro-onnx for sentence-by-sentence speech playback.
+1. Setup & Model Download (PowerShell)
+powershell
+mkdir D:\voice-bridge
+cd D:\voice-bridge
+
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+
+pip install moonshine-voice kokoro-onnx sounddevice openai numpy
+
+
+# Download Moonshine English streaming model
+python -m moonshine_voice.download --language en
+
+
+# Download Kokoro v1.0 ONNX weights & voice pack (~350 MB total)
+curl.exe -L -o kokoro-v1.0.onnx "https://github.com"
+curl.exe -L -o voices-v1.0.bin "https://github.com"
+
+
+Use code with caution.
+2. voice_chat.py
+Save this file in D:\voice-bridge\voice_chat.py. When you run it, note the printed Moonshine model path from the download command above and update MOONSHINE_MODEL_DIR if needed.
+python
+import queue
+import re
+import threading
+import numpy as np
+import sounddevice as sd
+from openai import OpenAI
+from kokoro_onnx import Kokoro
+from moonshine_voice import MicTranscriber, TranscriptEventListener, get_model_for_language
+
+
+# --- Configuration ---
+LM_STUDIO_URL = "http://127.0.0"
+MODEL_ID = "google/gemma-4-12b-qat"  # Or "local-model" for whatever is active in LM Studio
+VOICE_NAME = "af_heart"              # Kokoro voices: af_heart, af_bella, am_michael, am_fenrir
+SYSTEM_PROMPT = (
+    "You are the Agent Island voice assistant. Keep replies concise, natural, "
+    "and conversational (1 to 3 short sentences). Avoid markdown, bullet points, or code blocks."
+)
+
+
+client = OpenAI(base_url=LM_STUDIO_URL, api_key="lm-studio")
+kokoro = Kokoro("kokoro-v1.0.onnx", "voices-v1.0.bin")
+
+
+tts_queue: queue.Queue[str | None] = queue.Queue()
+is_speaking = threading.Event()
+history = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+
+
+
+def tts_worker():
+    """Synthesizes and plays sentences sequentially on CPU as they arrive."""
+    while True:
+        sentence = tts_queue.get()
+        if sentence is None:
+            break
+        clean = re.sub(r"[*#`_~]", "", sentence).strip()
+        if not clean:
+            tts_queue.task_done()
+            continue
+
+
+        is_speaking.set()
+        try:
+            samples, sample_rate = kokoro.create(clean, voice=VOICE_NAME, speed=1.05, lang="en-us")
+            sd.play(samples, sample_rate)
+            sd.wait()
+        finally:
+            tts_queue.task_done()
+            if tts_queue.empty():
+                is_speaking.clear()
+
+
+
+
+def stream_llm_to_tts(user_text: str):
+    """Streams tokens from LM Studio and pushes complete sentences to Kokoro."""
+    print(f"\nYou: {user_text}")
+    history.append({"role": "user", "content": user_text})
+
+
+    # Keep rolling context compact for fast responses
+    if len(history) > 13:
+        history[1:] = history[-12:]
+
+
+    stream = client.chat.completions.create(
+        model=MODEL_ID,
+        messages=history,
+        temperature=0.7,
+        stream=True,
+    )
+
+
+    buffer = ""
+    full_reply = []
+    print("AI: ", end="", flush=True)
+
+
+    for chunk in stream:
+        delta = chunk.choices[0].delta.content or ""
+        if not delta:
+            continue
+        print(delta, end="", flush=True)
+        buffer += delta
+        full_reply.append(delta)
+
+
+        # Flush sentence to TTS immediately on punctuation boundary
+        parts = re.split(r"(?<=[.!?])\s+", buffer)
+        if len(parts) > 1:
+            for complete_sentence in parts[:-1]:
+                tts_queue.put(complete_sentence)
+            buffer = parts[-1]
+
+
+    if buffer.strip():
+        tts_queue.put(buffer.strip())
+
+
+    print()
+    history.append({"role": "assistant", "content": "".join(full_reply)})
+
+
+
+
+class VoiceListener(TranscriptEventListener):
+    def on_line_completed(self, event):
+        # Ignore microphone pickup while the assistant is speaking
+        if is_speaking.is_set():
+            return
+        text = event.line.text.strip()
+        if len(text) > 1:
+            threading.Thread(target=stream_llm_to_tts, args=(text,), daemon=True).start()
+
+
+
+
+if __name__ == "__main__":
+    threading.Thread(target=tts_worker, daemon=True).start()
+
+
+    model_path, model_arch = get_model_for_language("en")
+    transcriber = MicTranscriber(model_path=model_path, model_arch=model_arch)
+    transcriber.add_listener(VoiceListener())
+
+
+    print("Listening on microphone... Speak to chat (Ctrl+C to exit).")
+    transcriber.start()
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        transcriber.stop()
+        tts_queue.put(None)
+
+
+Use code with caution.
+
+
+Option 2: Node.js / TypeScript Voice Bridge for Agent Island
+Because your Three.js world runs in a browser, the cleanest architecture is a lightweight local Node/TS WebSocket bridge that runs sherpa-onnx-node (Moonshine INT8 STT) and kokoro-js on your CPU, streaming WAV audio chunks directly to your Three.js client (AudioContext + lip-sync/mouth amplitude).
+1. Setup & Moonshine INT8 Model Download
+powershell
+mkdir D:\Projects&Ideas\agent-island-voice
+cd D:\Projects&Ideas\agent-island-voice
+
+
+npm init -y
+npm install sherpa-onnx-node kokoro-js ws
+npm install -D typescript tsx @types/node @types/ws
+
+
+# Download pre-packaged Moonshine Base INT8 files for sherpa-onnx
+mkdir models\moonshine
+curl.exe -L -o models\moonshine\preprocess.onnx "https://huggingface.co"
+curl.exe -L -o models\moonshine\encode.int8.onnx "https://huggingface.co"
+curl.exe -L -o models\moonshine\uncached_decode.int8.onnx "https://huggingface.co"
+curl.exe -L -o models\moonshine\cached_decode.int8.onnx "https://huggingface.co"
+curl.exe -L -o models\moonshine\tokens.txt "https://huggingface.co"
+
+
+Use code with caution.
+2. voiceBridge.ts
+This module exposes a WebSocket server on ws://127.0.0.1:8765. Your Three.js app sends raw 16 kHz Float32Array mic audio when the user finishes speaking, and receives streamed sentence audio (audio/wavArrayBuffers) back to play on the 3D agent.
+typescript
+import { WebSocketServer, WebSocket } from "ws";
+import sherpa_onnx from "sherpa-onnx-node";
+import { KokoroTTS, TextSplitterStream } from "kokoro-js";
+
+
+const LM_STUDIO_ENDPOINT = "http://127.0.0";
+const MODEL_ID = "google/gemma-4-12b-qat";
+const VOICE = "af_heart";
+
+
+// 1. Initialize CPU Moonshine STT via sherpa-onnx-node
+const recognizer = new sherpa_onnx.OfflineRecognizer({
+  featConfig: { sampleRate: 16000, featureDim: 80 },
+  modelConfig: {
+    moonshine: {
+      preprocessor: "./models/moonshine/preprocess.onnx",
+      encoder: "./models/moonshine/encode.int8.onnx",
+      uncachedDecoder: "./models/moonshine/uncached_decode.int8.onnx",
+      cachedDecoder: "./models/moonshine/cached_decode.int8.onnx",
+    },
+    tokens: "./models/moonshine/tokens.txt",
+    numThreads: 4,
+    provider: "cpu",
+  },
+});
+
+
+// 2. Initialize CPU Kokoro-82M TTS (8-bit quantized = ~92 MB RAM)
+let tts: KokoroTTS;
+
+
+async function init() {
+  console.log("Loading Kokoro-82M (q8) on CPU...");
+  tts = await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
+    dtype: "q8",
+    device: "cpu",
+  });
+
+
+  const wss = new WebSocketServer({ port: 8765 });
+  console.log("Agent Island Voice Bridge listening on ws://127.0.0.1:8765");
+
+
+  wss.on("connection", (ws: WebSocket) => {
+    const history: Array<{ role: string; content: string }> = [
+      {
+        role: "system",
+        content: "You are an NPC guide on Agent Island. Speak concisely in 1-2 short sentences without markdown.",
+      },
+    ];
+
+
+    ws.on("message", async (rawData: Buffer) => {
+      // Expects 16kHz mono Float32 PCM buffer from browser AudioWorklet/ScriptProcessor
+      const samples = new Float32Array(
+        rawData.buffer,
+        rawData.byteOffset,
+        rawData.byteLength / Float32Array.BYTES_PER_ELEMENT
+      );
+
+
+      // Step A: Transcribe user speech
+      const stream = recognizer.createStream();
+      stream.acceptWaveform({ sampleRate: 16000, samples });
+      recognizer.decode(stream);
+      const userText = recognizer.getResult(stream).text.trim();
+
+
+      if (!userText) return;
+      ws.send(JSON.stringify({ type: "transcript", role: "user", text: userText }));
+      history.push({ role: "user", content: userText });
+
+
+      // Step B: Stream LM Studio tokens into Kokoro's TextSplitterStream
+      const splitter = new TextSplitterStream();
+      const audioStream = tts.stream(splitter, { voice: VOICE });
+
+
+      // Consume generated WAV chunks and push to Three.js client immediately
+      const audioForwarder = (async () => {
+        for await (const { text, audio } of audioStream) {
+          ws.send(JSON.stringify({ type: "subtitle", text }));
+          ws.send(audio.toWav()); // Binary WAV frame for Web Audio API playback
+        }
+        ws.send(JSON.stringify({ type: "done" }));
+      })();
+
+
+      // Step C: Fetch SSE stream from LM Studio on port 1235
+      const res = await fetch(LM_STUDIO_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL_ID,
+          messages: history,
+          temperature: 0.7,
+          stream: true,
+        }),
+      });
+
+
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let fullReply = "";
+
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+
+        const lines = decoder.decode(value, { stream: true }).split("\n");
+        for (const line of lines) {
+          if (!line.startsWith("data: ") || line === "data: [DONE]") continue;
+          const json = JSON.parse(line.slice(6));
+          const token: string = json.choices?.[0]?.delta?.content ?? "";
+          if (token) {
+            fullReply += token;
+            splitter.push(token);
+          }
+        }
+      }
+
+
+      splitter.close();
+      await audioForwarder;
+      history.push({ role: "assistant", content: fullReply });
+    });
+  });
+}
+
+
+init();
+
+
+Use code with caution.
+
+
+If you'd like to wire the browser side into Agent Island next, let me know:
+Whether you want the Three.js client snippet (mic capture + AudioContext queue + real-time amplitude value for driving 3D character mouth/avatar animations)
+If you also want barge-in interruption so speaking stops the current agent audio mid-sentence
