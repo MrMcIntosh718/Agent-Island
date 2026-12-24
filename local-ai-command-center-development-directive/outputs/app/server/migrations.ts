@@ -1,5 +1,15 @@
 export const migrations = [
   {
+    version: 7,
+    sql: `CREATE TABLE IF NOT EXISTS world_tasks(
+      id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+      agent_id TEXT NOT NULL, model TEXT NOT NULL, text TEXT NOT NULL,
+      mode TEXT NOT NULL, state TEXT NOT NULL, run_id TEXT UNIQUE REFERENCES runs(id),
+      created TEXT NOT NULL, reviewed_at TEXT, blocker TEXT
+    );
+    CREATE INDEX IF NOT EXISTS world_tasks_project ON world_tasks(project_id,created);`,
+  },
+  {
     version: 6,
     sql: `CREATE TABLE IF NOT EXISTS genie_wishes(
       id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, prompt TEXT NOT NULL, verdict TEXT NOT NULL,

@@ -14,6 +14,8 @@ npm run start
 
 Then open [http://127.0.0.1:4317](http://127.0.0.1:4317). Leave that terminal open while using Agent Island. Press Ctrl+C in that terminal to stop the local server. The app serves only on loopback. It does not install a service or start automatically with Windows.
 
+You can also double-click **Agent Island** on the Windows Desktop. It runs `launch-local.ps1`, starts the production server only if it is not already available, and opens the app in your browser.
+
 ## First use
 
 Add a project by entering an existing absolute directory. This records a canonical approved root without editing project files. Select an already-loaded model explicitly. An empty model selector means no loaded model is available. This app will not load one. Choose **World** for the island and **Genie** for scripted effects and local runtime status. Ambient motion and construction do not call a model.

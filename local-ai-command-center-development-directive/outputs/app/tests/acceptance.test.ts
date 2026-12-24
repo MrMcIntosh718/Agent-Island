@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node
 import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../server/app.ts';
+import { Store } from '../server/store.ts';
 import { discoverGoose } from '../server/goose.ts';
 import { confinedPath } from '../server/security.ts';
 import {
@@ -256,9 +257,23 @@ describe('persistent project workflows', () => {
     contexts.push(reopened);
     expect(reopened.store.get('SELECT content FROM messages')?.content).toBe('persistent fixture');
     expect(reopened.store.all('SELECT * FROM evidence').length).toBeGreaterThan(0);
-    expect(reopened.store.get('PRAGMA user_version')?.user_version).toBe(6);
+    expect(reopened.store.get('PRAGMA user_version')?.user_version).toBe(7);
     expect(reopened.store.get("SELECT name FROM sqlite_master WHERE name='world_agent_profiles'")?.name).toBe('world_agent_profiles');
     expect(reopened.store.get("SELECT name FROM sqlite_master WHERE type='table' AND name='world_tasks'")?.name).toBe('world_tasks');
+  });
+  it('repairs a version-6 database missing the world task table without changing other tables', () => {
+    const d = mkdtempSync(path.join(os.tmpdir(), 'command-center-migration-repair-'));
+    dirs.push(d);
+    const original = new Store(d);
+    original.run('INSERT INTO projects VALUES(?,?,?,?)', 'repair-project', 'Keep me', d, new Date().toISOString());
+    original.db.exec('DROP TABLE world_tasks; PRAGMA user_version=6');
+    original.close();
+
+    const repaired = new Store(d);
+    expect(repaired.get('PRAGMA user_version')?.user_version).toBe(7);
+    expect(repaired.get("SELECT name FROM sqlite_master WHERE type='table' AND name='world_tasks'")?.name).toBe('world_tasks');
+    expect(repaired.get('SELECT name FROM projects WHERE id=?', 'repair-project')?.name).toBe('Keep me');
+    repaired.close();
   });
 });
 

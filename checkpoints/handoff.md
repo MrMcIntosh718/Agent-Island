@@ -156,3 +156,9 @@ Phase 1 documentation updated. Implementation and builds are pending. See Plan.m
 - Verification on this checkout: `npm test` PASS, 58/58; `npm run build` PASS. Vite reports the existing large-bundle warning (1.71 MB main JavaScript chunk).
 - Server state: stopped. No listener found on ports 4317 or 4396.
 - User confirmed the nested folder keeps its current name and approved deleting only `D:\Projects&Ideas\AiCommandCenter`. It was sent to the Windows Recycle Bin. `D:\Projects&Ideas\Agent Island` remains present.
+
+## Startup repair and desktop launcher — 2026-12-24
+
+- **Tested now.** The production database reported user_version 6 while lacking `world_tasks`. An additive v7 migration recreates the missing table and index. Existing project data was retained, with one project still present after startup.
+- **Tested now.** Regression suite passes 59/59, production build passes, and the actual production server booted on 4317. `/api/session` and authenticated `/api/state` returned successfully. Test server was stopped after verification.
+- **Tested now.** The Desktop shortcut now points to the canonical Downloads checkout's `launch-local.ps1` and is named `Agent Island.lnk`. The source shortcut-creation script and user guide use the same name.
