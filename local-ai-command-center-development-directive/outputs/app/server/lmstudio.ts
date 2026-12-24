@@ -27,13 +27,20 @@ export async function* completion(
   model: string,
   messages: { role: string; content: string }[],
   signal: AbortSignal,
+  options: { maxTokens?: number; timeoutMs?: number } = {},
 ): AsyncGenerator<string> {
   const response = await fetch(`${BASE}/chat/completions`, {
     method: 'POST',
     redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages, stream: true, temperature: 0.4 }),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(300000)]),
+    body: JSON.stringify({
+      model,
+      messages,
+      stream: true,
+      temperature: 0.4,
+      ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}),
+    }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(options.timeoutMs ?? 300000)]),
   });
   if (!response.ok || !response.body) throw new Error(`LM Studio HTTP ${response.status}`);
   const reader = response.body.getReader();

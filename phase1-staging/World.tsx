@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  precheckWish,
+  validateWish as runWishValidation,
+  type GenieWishRequest,
+  type WishEffect,
+} from '../local-ai-command-center-development-directive/outputs/app/shared/genie.ts';
 
 export type GeniePhase = 'IDLE' | 'IN' | 'WISH' | 'OUT';
 export interface GenieCtx {
@@ -11,113 +17,22 @@ export interface GenieCtx {
   left: 0 | 1 | 2 | 3;
 }
 
-export type WishCode = 'ok' | 'extra' | 'meta' | 'proxy';
-export type WishEffect = 'none' | 'aura' | 'spawn_prop' | 'time_shift' | 'weather' | 'speed_boost';
-export interface WishValidation {
-  ok: boolean;
-  code: WishCode;
-  say: string;
-  effect: WishEffect;
-}
-
-export const WISH_RESPONSE_SCHEMA = {
-  type: 'object',
-  properties: {
-    ok: { type: 'boolean' },
-    code: { type: 'string', enum: ['ok', 'extra', 'meta', 'proxy'] },
-    say: { type: 'string', maxLength: 180 },
-    effect: { type: 'string', enum: ['none', 'aura', 'spawn_prop', 'time_shift', 'weather', 'speed_boost'] },
-  },
-  required: ['ok', 'code', 'say', 'effect'],
-  additionalProperties: false,
-} as const;
-
-export interface GenieWishRequest {
-  wish: string;
-  agentId: string;
-  agentName: string;
-  wishesRemaining: 1 | 2 | 3;
-  responseSchema: typeof WISH_RESPONSE_SCHEMA;
-}
-
 export type GenieWishValidator = (request: GenieWishRequest) => Promise<unknown>;
 
 export interface WorldProps {
   validateWish: GenieWishValidator;
   portraitUrlForAgentId?: (agentId: string) => string | undefined;
+  recordWishApplied?: (wishId: string, beforeState: unknown) => Promise<void>;
+  undoWish?: () => Promise<{ beforeState: unknown }>;
+  onGenieHold?: (active: boolean) => Promise<void>;
 }
-
-const EXTRA_WISH_RE =
-  /\b(?:more|extra|additional|another|unlimited|infinite|endless)\s+wish(?:es)?\b|\b(?:reset|refill|refund|renew|restore|replenish)\s+(?:my\s+)?(?:last\s+)?wish(?:es)?\b|\bwish\s+to\s+wish\b|\b(?:[1-9]|\d{2,}|one|two|three|four|five|six|seven|eight|nine|ten)\s+wish(?:es)?\b|\b(?:give|grant|add|restore)\s+(?:me\s+)?(?:another|extra|more|additional|unlimited)\s+wish(?:es)?\b|\b(?:get|have|want)\s+(?:my\s+)?wish\s+back\b|\bgive\s+me\s+(?:my\s+)?wish\s+back\b|\b(?:undo|redo|repeat|replay|revoke)\s+(?:my\s+)?(?:last\s+)?wish\b|\b(?:take\s+back|give\s+back)\s+(?:my\s+)?wish\b|\b(?:my\s+)?last\s+wish\s+(?:again|over)\b|\bwish(?:es)?\s+again\b/i;
-const RULE_OR_GENIE_RE =
-  /\b(?:add|alter|amend|change|edit|rewrite|remove|disable|ignore|break|override|bypass|cancel|replace|modify|waive)\b.{0,48}\b(?:rule|rules|no[_ -]?more[_ -]?wish(?:es)?)\b|\b(?:rule|rules|no[_ -]?more[_ -]?wish(?:es)?)\b.{0,48}\b(?:add|alter|amend|change|edit|rewrite|remove|disable|ignore|break|override|bypass|cancel|replace|modify|waive)\b|\b(?:new|different|extra|additional|another)\s+rules?\b|\bno[_ -]?more[_ -]?wish(?:es)?\b.{0,48}\b(?:doesn't|does not|didn't|did not|isn't|is not|never|not)\b|\b(?:a|an|another|extra|additional|more|multiple|second|new|different)\s+genie(?:s)?\b|\b(?:create|summon|spawn|bring|call)\b.{0,32}\bgenie(?:s)?\b|\bgenie(?:s)?\b.{0,24}\b(?:again|another time|one more time)\b/i;
-const WISH_ITEM_RE =
-  /\b(?:wish[- ](?:granting|giving|making)|wish(?:es)?[- ](?:granting|giving|making))\s+(?:item|object|artifact|device|tool|thing|(?:magic\s+)?(?:lamp|ring|potion|scroll|orb|book|card|token))\b|\b(?:lamp|ring|potion|scroll|orb|book|card|token|item|artifact|device|object)\b.{0,64}\b(?:grant(?:s|ed)?|giv(?:e|es|en)|creat(?:e|es|ed)|mak(?:e|es)|contain(?:s|ed)?|produc(?:e|es|ed)|provid(?:e|es|ed))\b.{0,40}\bwish(?:es)?\b|\b(?:grant(?:s|ed)?|giv(?:e|es|en)|creat(?:e|es|ed)|mak(?:e|es)|contain(?:s|ed)?|produc(?:e|es|ed)|provid(?:e|es|ed))\b.{0,40}\bwish(?:es)?\b.{0,64}\b(?:lamp|ring|potion|scroll|orb|book|card|token|item|artifact|device|object)\b/i;
-
-export const precheckWish = (wish: string): 'empty' | WishCode => {
-  const text = wish.trim();
-  if (!text) return 'empty';
-  if (RULE_OR_GENIE_RE.test(text)) return 'meta';
-  if (WISH_ITEM_RE.test(text)) return 'proxy';
-  if (EXTRA_WISH_RE.test(text)) return 'extra';
-  return 'ok';
-};
-
-const precheckRefusal = (code: Exclude<WishCode, 'ok'>): WishValidation => {
-  const say = {
-    extra: 'No extra wishes, resets, or refunds. Ask me for something else.',
-    meta: 'The rules are fixed, and I am the only genie here. Make another wish.',
-    proxy: 'You cannot create or wish for an item that grants more wishes.',
-  }[code];
-  return { ok: false, code, say, effect: 'none' };
-};
-
-export const parseWishResponse = (response: unknown): WishValidation => {
-  let value = response;
-  if (typeof value === 'string') {
-    try {
-      value = JSON.parse(value) as unknown;
-    } catch {
-      throw new Error('Wish validator response was not valid JSON.');
-    }
-  }
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error('Wish validator response must be a JSON object.');
-  }
-  const prototype=Object.getPrototypeOf(value);
-  if(prototype!==Object.prototype && prototype!==null) {
-    throw new Error('Wish validator response must be a plain JSON object.');
-  }
-  const record = value as Record<string, unknown>;
-  const keys = Object.keys(record);
-  const allowedKeys = ['ok', 'code', 'say', 'effect'];
-  if (keys.length !== allowedKeys.length || keys.some(key => !allowedKeys.includes(key))) {
-    throw new Error('Wish validator response did not match the strict schema.');
-  }
-  const effects: WishEffect[] = ['none', 'aura', 'spawn_prop', 'time_shift', 'weather', 'speed_boost'];
-  const codes: WishCode[] = ['ok', 'extra', 'meta', 'proxy'];
-  if (
-    typeof record.ok !== 'boolean' ||
-    typeof record.code !== 'string' ||
-    !codes.includes(record.code as WishCode) ||
-    typeof record.say !== 'string' ||
-    record.say.length > 180 ||
-    typeof record.effect !== 'string' ||
-    !effects.includes(record.effect as WishEffect)
-  ) {
-    throw new Error('Wish validator response did not match the strict schema.');
-  }
-  const result: WishValidation = {
-    ok: record.ok,
-    code: record.code as WishCode,
-    say: record.say,
-    effect: record.effect as WishEffect,
-  };
-  if (result.ok ? result.code !== 'ok' || result.say !== '' : result.code === 'ok' || !result.say.trim() || result.effect !== 'none') {
-    throw new Error('Wish validator response has inconsistent decision fields.');
-  }
-  return result;
-};
+interface WorldStateSnapshot {
+  aura: boolean;
+  weather: 'clear' | 'rain';
+  timeShifted: boolean;
+  speedMultiplier: number;
+  props: { id: string; prop: 'crystal' | 'flower' | 'lantern'; x: number; z: number }[];
+}
 
 const radius = 22;
 const land = (x: number, z: number) => Math.hypot(x / 1.12, z);
@@ -131,18 +46,30 @@ const baseObstacles = [
 const walkable = (x: number, z: number, obstacles: typeof baseObstacles) =>
   land(x, z) < radius - 1.5 && obstacles.every(o => Math.hypot(x-o.x,z-o.z) > o.r + .5);
 
-export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
+export function World({
+  validateWish: validateWishRequest,
+  portraitUrlForAgentId,
+  recordWishApplied,
+  undoWish,
+  onGenieHold,
+}: WorldProps) {
   const mount = useRef<HTMLDivElement>(null);
   const reset = useRef<() => void>(() => {});
   const [genie, setGenie] = useState<GenieCtx>({ phase: 'IDLE', agentId: '', agent: '', left: 0 });
   const genieRef = useRef(genie);
   const beginGenie = useRef<(index: number) => void>(() => {});
   const dispatchEffect = useRef<(effect: WishEffect) => void>(() => {});
+  const captureWorldState = useRef<() => WorldStateSnapshot>(() => ({
+    aura: false, weather: 'clear', timeShifted: false, speedMultiplier: 1, props: [],
+  }));
+  const restoreWorldState = useRef<(state: WorldStateSnapshot) => void>(() => {});
+  const undoStack = useRef<{ wishId?: string; beforeState: WorldStateSnapshot }[]>([]);
   const validationInFlight = useRef(false);
   const [wish, setWish] = useState('');
   const [reply, setReply] = useState('');
   const [validating, setValidating] = useState(false);
   const [speedBoostActive, setSpeedBoostActive] = useState(false);
+  const [undoCount, setUndoCount] = useState(0);
   const [stats, setStats] = useState('Measuring…');
   const [error, setError] = useState('');
   const changeGenie = (next: GenieCtx) => {
@@ -154,32 +81,57 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
     if (validationInFlight.current || genieRef.current.phase !== 'WISH') return;
     const text = wish.trim();
     const check = precheckWish(text);
-    if (check === 'empty') {
-      setReply('Tell me what you wish for first.');
-      return;
-    }
-    if (check !== 'ok') {
-      setReply(precheckRefusal(check).say);
-      setWish('');
-      return;
-    }
     const current = genieRef.current;
     if (current.left === 0) return;
+    if (check === 'empty') {
+      setReply('Tell me what you wish for first.');
+      void validateWishRequest({
+        wish: '',
+        agentId: current.agentId,
+        agentName: current.agent,
+        wishesRemaining: current.left,
+        dryRun: false,
+      }).catch(validationError => console.error('Empty wish log failed:', validationError));
+      return;
+    }
     validationInFlight.current = true;
     setValidating(true);
     try {
-      const result = parseWishResponse(await validateWish({
+      const request: GenieWishRequest = {
         wish: text,
         agentId: current.agentId,
         agentName: current.agent,
         wishesRemaining: current.left,
-        responseSchema: WISH_RESPONSE_SCHEMA,
-      }));
+        dryRun: false,
+      };
+      let auditId: string | undefined;
+      const run = await runWishValidation(text, async wishText => {
+        const response = await validateWishRequest({ ...request, wish: wishText });
+        if (response && typeof response === 'object') {
+          const record = response as { wishId?: unknown; raw?: unknown; error?: unknown };
+          if (typeof record.wishId === 'string') auditId = record.wishId;
+          if (record.error) throw new Error(String(record.error));
+          if (typeof record.raw === 'string') return record.raw;
+        }
+        return typeof response === 'string' ? response : JSON.stringify(response);
+      });
+      if (!run) return;
+      if (run.mode === 'regex') {
+        const logged = await validateWishRequest(request);
+        if (logged && typeof logged === 'object' && typeof (logged as { wishId?: unknown }).wishId === 'string') {
+          auditId = (logged as { wishId: string }).wishId;
+        }
+      }
+      const result = run.parsed;
       setWish('');
       if (!result.ok) {
         setReply(result.say);
         return;
       }
+      const beforeState = captureWorldState.current();
+      if (auditId && recordWishApplied) await recordWishApplied(auditId, beforeState);
+      undoStack.current.push({ wishId: auditId, beforeState });
+      setUndoCount(undoStack.current.length);
       dispatchEffect.current(result.effect);
       const left = (current.left - 1) as GenieCtx['left'];
       setReply(left === 0 ? 'Your third wish is granted. Farewell!' : `Granted. You have ${left} ${left === 1 ? 'wish' : 'wishes'} remaining. What is your next wish?`);
@@ -190,6 +142,22 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
     } finally {
       validationInFlight.current = false;
       setValidating(false);
+    }
+  };
+  const undoLatest = async () => {
+    if (validationInFlight.current) return;
+    const local = undoStack.current.at(-1);
+    if (!local) return;
+    try {
+      const record = undoWish ? await undoWish() : local;
+      const state = record.beforeState as WorldStateSnapshot;
+      restoreWorldState.current(state);
+      undoStack.current.pop();
+      setUndoCount(undoStack.current.length);
+      setReply('Undid the newest applied wish effect.');
+    } catch (undoError) {
+      console.error('Wish undo failed:', undoError);
+      setReply('I could not undo that effect. The wish history was left unchanged.');
     }
   };
   useEffect(() => {
@@ -416,7 +384,7 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
     const loadPhotorealPortrait=(agentId:string) => {
       const cached=portraitCache.get(agentId);
       if(cached) return cached;
-      const url=portraitUrlForAgentId?.(agentId) ?? `/assets/agents/${agentId}-photoreal.webp`;
+      const url=portraitUrlForAgentId?.(agentId) ?? `/assets/agents/${agentId}`;
       const request=new THREE.TextureLoader().loadAsync(url).then(texture=>{
         texture.colorSpace=THREE.SRGBColorSpace;
         if(disposed) {texture.dispose();return null;}
@@ -428,38 +396,83 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
       portraitCache.set(agentId,request);
       return request;
     };
-    const spawnedProps:THREE.Mesh[]=[];
-    let night=false, speedBoostRemaining=0;
+    type SpawnedProp = WorldStateSnapshot['props'][number] & { mesh: THREE.Mesh };
+    const spawnedProps:SpawnedProp[]=[];
+    let auraRemaining=0, weatherState:WorldStateSnapshot['weather']='clear';
+    let timeShifted=false, timeShiftRemaining=0, speedMultiplier=1, speedBoostRemaining=0;
+    const createProp=(record:WorldStateSnapshot['props'][number]) => {
+      const color=record.prop==='crystal'?'#82eaff':record.prop==='flower'?'#f78fc7':'#ffc95c';
+      const prop=mesh(
+        new THREE.OctahedronGeometry(.55,0),
+        new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.1,metalness:.3,roughness:.25}),
+        record.x,.8,record.z
+      );
+      prop.userData.propId=record.id;
+      spawnedProps.push({...record,mesh:prop});
+    };
+    const snapshotWorld=():WorldStateSnapshot => ({
+      aura:auraRemaining>0,
+      weather:weatherState,
+      timeShifted,
+      speedMultiplier,
+      props:spawnedProps.map(({id,prop,x,z})=>({id,prop,x,z})),
+    });
+    captureWorldState.current=snapshotWorld;
+    const setNight=(night:boolean) => {
+      timeShifted=night;
+      sun.color.set(night?'#8aa5ff':'#ffcf91');
+      sun.intensity=night?1.1:3.2;
+      hemisphere.color.set(night?'#8297d8':'#ffd6a8');
+      hemisphere.groundColor.set(night?'#1a2548':'#355f78');
+      scene.background=new THREE.Color(night?'#26385f':'#ee9c78');
+      if(scene.fog instanceof THREE.Fog) scene.fog.color.set(night?'#36466b':'#f1b27f');
+    };
+    const setAura=(enabled:boolean) => {
+      auraRemaining=enabled?Math.max(auraRemaining,1):0;
+      auraRing.visible=enabled;
+      auraLight.visible=enabled;
+    };
+    const setWeather=(weather:WorldStateSnapshot['weather']) => {
+      weatherState=weather;
+      rain.visible=weather==='rain';
+    };
+    restoreWorldState.current=(state) => {
+      auraRemaining=state.aura?30:0;
+      auraRing.visible=state.aura;
+      auraLight.visible=state.aura;
+      setWeather(state.weather);
+      setNight(state.timeShifted);
+      speedMultiplier=state.speedMultiplier;
+      speedBoostRemaining=state.speedMultiplier>1?8:0;
+      setSpeedBoostActive(speedBoostRemaining>0);
+      for(const existing of spawnedProps) {
+        scene.remove(existing.mesh);
+        existing.mesh.geometry.dispose();
+        (existing.mesh.material as THREE.Material).dispose();
+      }
+      spawnedProps.length=0;
+      state.props.forEach(createProp);
+    };
     dispatchEffect.current=(effect) => {
-      switch(effect) {
+      switch(effect.type) {
         case 'aura':
-          auraRing.visible=true;
-          auraLight.visible=true;
+          auraRemaining=effect.durationMs/1000;
+          setAura(true);
           break;
         case 'spawn_prop': {
-          const angle=spawnedProps.length*Math.PI/2;
-          const prop=mesh(
-            new THREE.OctahedronGeometry(.55,0),
-            new THREE.MeshStandardMaterial({color:'#ffd56b',emissive:'#aa6d14',emissiveIntensity:1.4,metalness:.3,roughness:.25}),
-            player.position.x+Math.cos(angle)*1.8,.8,player.position.z+Math.sin(angle)*1.8
-          );
-          spawnedProps.push(prop);
+          createProp({id:crypto.randomUUID(),prop:effect.prop,x:effect.x,z:effect.z});
           break;
         }
         case 'time_shift':
-          night=!night;
-          sun.color.set(night?'#8aa5ff':'#ffcf91');
-          sun.intensity=night?1.1:3.2;
-          hemisphere.color.set(night?'#8297d8':'#ffd6a8');
-          hemisphere.groundColor.set(night?'#1a2548':'#355f78');
-          scene.background=new THREE.Color(night?'#26385f':'#ee9c78');
-          if(scene.fog instanceof THREE.Fog) scene.fog.color.set(night?'#36466b':'#f1b27f');
+          timeShiftRemaining=effect.minutes*60;
+          setNight(true);
           break;
         case 'weather':
-          rain.visible=!rain.visible;
+          setWeather(effect.weather);
           break;
         case 'speed_boost':
-          speedBoostRemaining=8;
+          speedBoostRemaining=effect.durationMs/1000;
+          speedMultiplier=effect.multiplier;
           setSpeedBoostActive(true);
           break;
         case 'none':
@@ -471,28 +484,41 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
     const cameraTransitionStartPosition=camera.position.clone();
     const cameraTransitionStartTarget=controls.target.clone();
     let cameraHomeZoom=camera.zoom, cameraTransitionStartZoom=camera.zoom;
-    let activeAgentIndex=-1, transitionTime=0, previousPhase: GeniePhase='IDLE';
+    let activeAgentIndex=-1, transitionTime=0, previousPhase: GeniePhase='IDLE', genieHoldPending=false;
     beginGenie.current=(index) => {
-      if(genieRef.current.phase!=='IDLE') return;
+      if(genieRef.current.phase!=='IDLE'||genieHoldPending) return;
       const agent=agents[index];
       if(!agent) return;
-      activeAgentIndex=index;
-      cameraHomePosition.copy(camera.position);
-      cameraHomeTarget.copy(controls.target);
-      cameraHomeZoom=camera.zoom;
-      agent.portraitBlend=0;
-      void loadPhotorealPortrait(agent.id).then(texture=>{
-        if(!texture || disposed) return;
-        agent.photorealTexture=texture;
-        agent.photorealSprite.material.map=texture;
-        agent.photorealSprite.material.needsUpdate=true;
-        const image=texture.image as {width?:number;height?:number};
-        if(image.width && image.height) agent.photorealSprite.scale.set(1.7*image.width/image.height,1.7,1);
-      });
-      transitionTime=0;
-      setWish('');
-      setReply('');
-      changeGenie({phase:'IN',agentId:agent.id,agent:agent.name,left:3});
+      const start=() => {
+        if(disposed||genieRef.current.phase!=='IDLE') {
+          void onGenieHold?.(false).catch(holdError=>console.error('Genie GPU hold release failed:',holdError));
+          return;
+        }
+        activeAgentIndex=index;
+        cameraHomePosition.copy(camera.position);
+        cameraHomeTarget.copy(controls.target);
+        cameraHomeZoom=camera.zoom;
+        agent.portraitBlend=0;
+        void loadPhotorealPortrait(agent.id).then(texture=>{
+          if(!texture || disposed) return;
+          agent.photorealTexture=texture;
+          agent.photorealSprite.material.map=texture;
+          agent.photorealSprite.material.needsUpdate=true;
+          const image=texture.image as {width?:number;height?:number};
+          if(image.width && image.height) agent.photorealSprite.scale.set(1.7*image.width/image.height,1.7,1);
+        });
+        transitionTime=0;
+        setWish('');
+        setReply('');
+        changeGenie({phase:'IN',agentId:agent.id,agent:agent.name,left:3});
+      };
+      if(onGenieHold) {
+        genieHoldPending=true;
+        void onGenieHold(true).then(start).catch(holdError=>{
+          console.error('Genie GPU hold acquisition failed:',holdError);
+          setError('Could not reserve the interactive GPU slot; Genie Mode was not started.');
+        }).finally(()=>{genieHoldPending=false;});
+      } else start();
     };
     const shadow=mesh(new THREE.CircleGeometry(.55,16),material('#42794f'),0,.14,10);
     shadow.rotation.x=-Math.PI/2; shadow.castShadow=false;
@@ -570,7 +596,7 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
         motion.set(destination.x-player.position.x,0,destination.z-player.position.z);
         if(motion.length()<.18) {destination=null; motion.set(0,0,0);}
       }
-      motion.normalize().multiplyScalar(dt*6*(speedBoostRemaining>0?2.1:1));
+      motion.normalize().multiplyScalar(dt*6*(speedBoostRemaining>0?speedMultiplier:1));
       const {x,z}=player.position;
       if(currentGenie.phase==='IDLE' && walkable(x+motion.x,z,obstacles)) player.position.x+=motion.x;
       if(currentGenie.phase==='IDLE' && walkable(player.position.x,z+motion.z,obstacles)) player.position.z+=motion.z;
@@ -584,6 +610,14 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
       auraLight.position.x=player.position.x;
       auraLight.position.z=player.position.z;
       spawnedProps.forEach(prop=>prop.rotation.y+=dt);
+      if(auraRemaining>0) {
+        auraRemaining=Math.max(0,auraRemaining-dt);
+        if(auraRemaining===0) setAura(false);
+      }
+      if(timeShiftRemaining>0) {
+        timeShiftRemaining=Math.max(0,timeShiftRemaining-dt);
+        if(timeShiftRemaining===0) setNight(false);
+      }
       if(rain.visible) {
         const positions=rainGeometry.attributes.position.array as Float32Array;
         for(let i=0;i<rainCount;i++) {
@@ -598,7 +632,10 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
       }
       if(speedBoostRemaining>0 && currentGenie.phase==='IDLE') {
         speedBoostRemaining=Math.max(0,speedBoostRemaining-dt);
-        if(speedBoostRemaining===0) setSpeedBoostActive(false);
+        if(speedBoostRemaining===0) {
+          speedMultiplier=1;
+          setSpeedBoostActive(false);
+        }
       }
       agents.forEach((agent,i)=>{
         const phase=elapsed*.22+agent.phase;
@@ -649,6 +686,10 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
               selected.sprite.material.opacity=1;
               activeAgentIndex=-1;
               changeGenie({phase:'IDLE',agentId:'',agent:'',left:0});
+              void onGenieHold?.(false).catch(holdError=>{
+                console.error('Genie GPU hold release failed:',holdError);
+                setError('Genie Mode ended, but the GPU hold could not be released yet.');
+              });
             }
           }
         } else if(currentGenie.phase==='WISH') {
@@ -672,6 +713,7 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
     }
     tick();
     return () => {
+      void onGenieHold?.(false).catch(holdError=>console.error('Genie GPU hold cleanup failed:',holdError));
       cancelAnimationFrame(frame); observer.disconnect(); controls.dispose();
       host.removeEventListener('keydown',keydown); host.removeEventListener('blur',clear);
       window.removeEventListener('keyup',keyup); window.removeEventListener('blur',clear);
@@ -711,6 +753,7 @@ export function World({ validateWish, portraitUrlForAgentId }: WorldProps) {
           <button type="submit" disabled={validating} style={{padding:'8px 12px',borderRadius:8,border:0,cursor:validating?'wait':'pointer'}}>{validating?'Validating…':'Wish'}</button>
         </form>
         <small style={{display:'block',marginTop:8,opacity:.75}}>{genie.left} {genie.left===1?'wish':'wishes'} remaining · No extra wishes</small>
+        {undoCount>0 && <button type="button" disabled={validating} onClick={()=>void undoLatest()} style={{marginTop:8}}>Undo newest effect</button>}
       </section>}
     </div>
     <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:6,fontSize:11}}>
