@@ -1,0 +1,67 @@
+{
+  "cottages": [
+    {
+      "id": "west",
+      "x": -11,
+      "z": -7
+    },
+    {
+      "id": "east",
+      "x": 11,
+      "z": -7
+    },
+    {
+      "id": "southwest",
+      "x": -13,
+      "z": 2
+    }
+  ],
+  "headquarters": {
+    "x": 0,
+    "z": -6
+  },
+  "workstations": {
+    "local-assistant": {
+      "x": -1.8,
+      "z": 0.8
+    },
+    "goose": {
+      "x": 1.8,
+      "z": 0.8
+    },
+    "research-slot": {
+      "x": 0,
+      "z": 1.9
+    }
+  },
+  "paths": [
+    {
+      "x": 0,
+      "z": 1,
+      "width": 2.4,
+      "length": 28
+    },
+    {
+      "x": 0,
+      "z": -7,
+      "width": 29,
+      "length": 2.3
+    }
+  ],
+  "plots": [
+    {
+      "id": "east-garden",
+      "x": 12,
+      "z": 3,
+      "width": 3,
+      "length": 3
+    },
+    {
+      "id": "west-garden",
+      "x": -8,
+      "z": 5,
+      "width": 3,
+      "length": 3
+    }
+  ]
+}

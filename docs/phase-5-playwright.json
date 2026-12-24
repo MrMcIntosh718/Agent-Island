@@ -1,0 +1,59 @@
+{
+  "observedAt": "2026-12-24T16:02:12.747Z",
+  "checks": [
+    "Two actual integration identities rendered; Goose remains locked",
+    "Locked sprite opens real availability panel",
+    "Idle routine moves without inference",
+    "Double-click Black House reveals cutaway",
+    "Occupied workstation opens the shared chat",
+    "Wheel zoom triggers cutaway",
+    "Graphics presets change pixel ratio, shadows and measured FPS on Radeon GPU",
+    "Harbor district unloads and reloads without breaking world",
+    "Reduced motion suppresses cosmetic roaming",
+    "Day/night and user-controlled synthetic ocean ambience work without inference",
+    "Approve mode waits and denial executes nothing",
+    "Approval scoped, single-use, and result reviewed",
+    "Autonomous mode queues explicitly assigned tasks serially only",
+    "Manual mode permits one execution at a time",
+    "SQLite restart restores modes, quality, camera, district and reviewed task history without inference",
+    "New roster entry claims west-garden and completes scripted construction with zero provider calls, 45 draws, and 18 MB JS heap",
+    "Registered model-backed profile occupies its vacant home and office",
+    "Office capacity and profile/project/model boundaries enforced",
+    "Registered profile executes a real queued fixture task with attributed history",
+    "Registered identity and assignment survive SQLite restart",
+    "No browser console or page errors"
+  ],
+  "errors": [],
+  "provider": "Controlled LM Studio fixture; real Fastify and SQLite restart",
+  "quality": {
+    "economy": {
+      "fps": 29.789505996559857,
+      "pixelRatio": 0.8,
+      "shadows": false,
+      "maxFps": 30,
+      "renderer": "ANGLE (AMD, AMD Radeon RX 9060 XT (0x00007590) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    "quality": {
+      "fps": 59.98592721127178,
+      "pixelRatio": 1.5,
+      "shadows": true,
+      "maxFps": 60
+    }
+  },
+  "saved": {
+    "mode": "approve",
+    "quality": "economy",
+    "reducedMotion": true,
+    "harbor": false,
+    "dayCycle": false,
+    "camera": {
+      "x": 22,
+      "y": 24.000000000000004,
+      "z": 19.000000000000004,
+      "targetX": 0,
+      "targetY": 0.7,
+      "targetZ": -6,
+      "zoom": 2.75
+    }
+  }
+}
