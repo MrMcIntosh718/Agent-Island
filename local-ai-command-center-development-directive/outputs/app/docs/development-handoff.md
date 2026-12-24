@@ -33,14 +33,21 @@ Development preview with isolated application tests and HTTP smoke evidence. Rea
       "Implemented rich components, all command handlers, metadata handoffs and reviewed recovery",
       "Added separate application/runtime evidence dashboard",
       "Verified isolated automated tests and real HTTP-process smoke",
-      "Verified API connectivity with ten read-only HTTP 200 responses"
+      "Verified API connectivity with ten read-only HTTP 200 responses",
+      "Agent Island Phase 1 browser acceptance: Three.js canvas, movement, camera and screenshot evidence",
+      "Agent Island Phase 2 agent roster with verified backend status polling and offline/locked reporting",
+      "Agent Island Phase 3 shared chat with sprite selection, streaming and two-way history verified via isolated provider fixture",
+      "44/44 Vitest tests including junction acceptance and 13/13 HTTP smoke"
     ],
     "pendingTasks": [
       "Browser visual and interaction acceptance",
       "Windows junction/reparse acceptance in an environment that permits test junctions",
       "Goose permission-transport and filesystem-confinement acceptance",
       "Three native analyzer fidelity runs only when every prerequisite and required approval holds",
-      "Optional desktop deployment proposal"
+      "Optional desktop deployment proposal",
+      "Native LM Studio inference verification when the existing model is already loaded",
+      "Agent Island Phase 4 task assignment and visible work",
+      "Physical GPU 60 FPS measurement"
     ],
     "decisions": [
       "No model loading, settings changes, recipe changes, or native agent launches",
@@ -397,14 +404,81 @@ Development preview with isolated application tests and HTTP smoke evidence. Rea
       "Analyzer fidelity 0/3; no actual native test executed",
       "Warm diagnostic script overrides GOOSE_MODE=auto and must not be run unchanged",
       "Browser automation session failure",
-      "Temporary junction creation denied by sandbox"
+      "Temporary junction creation denied by sandbox",
+      "LM Studio native status endpoint timed out on 2026-12-23; Agent Island chat fixture verified"
     ],
     "nextActions": [
       "Open local preview and perform browser acceptance",
       "Resolve junction acceptance using an authorized environment",
       "Review a concrete safe Goose adapter integration plan before enabling agent execution",
-      "Keep app development and native Goose validation evidence separate"
+      "Keep app development and native Goose validation evidence separate",
+      "Resume Agent Island Phase 4 after reviewing native runtime availability"
     ]
+  },
+  "agentIsland": {
+    "observedAt": "2026-12-23T18:21:55.278Z",
+    "phase1": {
+      "status": "browser-accepted",
+      "evidence": "docs/phase-1-playwright.json",
+      "measuredPerformance": "51 FPS · 49 draws · 4,092 tris",
+      "physicalGpu60Fps": "unverified",
+      "finalIntegratedBuild": {
+        "evidence": "docs/phase-1-final-playwright.json",
+        "stats": "51 FPS · 51 draws · 4,118 tris"
+      }
+    },
+    "phase2": {
+      "status": "application-verified",
+      "evidence": "docs/phase-2-3-playwright.json",
+      "liveReadOnlyEvidence": "docs/phase-2-native-roster.json",
+      "liveStatuses": [
+        {
+          "id": "local-assistant",
+          "status": "OFFLINE"
+        },
+        {
+          "id": "goose",
+          "status": "LOCKED"
+        }
+      ]
+    },
+    "phase3": {
+      "status": "application-verified",
+      "evidence": "docs/phase-2-3-playwright.json",
+      "provider": "Controlled LM Studio HTTP/SSE fixture; actual app server and SQLite, no native inference",
+      "nativeInference": "blocked: LM Studio status endpoint timed out",
+      "latestFixtureObservation": "2026-12-23T18:21:42.288Z"
+    },
+    "regression": {
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "httpSmokePassed": 13,
+      "evidence": "docs/phase-2-3-vitest.json"
+    },
+    "nextPhase": 4,
+    "gooseExecutionEnabled": false,
+    "productionApproved": false
   }
 }
 ```
+
+## Agent Island Phase 2–3 — implemented and verified (2026-12-23)
+
+- Phase 2: authenticated `GET /api/world/agents` derives project run and approval state from SQLite, reads currently loaded LM Studio models, and reports Goose as locked or offline. The roster refreshes every five seconds and grays unavailable agents. An observed reconnect updates both the roster and the Command Center model selector.
+- Phase 3: click the assistant sprite or roster entry to open chat. `POST /api/world/chat` accepts only the local assistant and an explicit loaded model, uses the existing serialized queue and event stream, and stores messages in the selected project's conversation. Conversation and World share history and streaming drafts. Goose chat is denied.
+- Playwright: 13 checks passed against the actual application server, isolated SQLite, and a controlled LM Studio HTTP/SSE fixture. Offline-to-online polling, sprite selection, streaming, working/completed states, and two-way history sync passed with no page errors. See `app/docs/phase-2-3-playwright.json` and `app/docs/phase-3-*.png`.
+- Regression: TypeScript and Vite build pass; all 44 Vitest checks (including Windows junction cases) pass with a canonical Windows TEMP/TMP path; real HTTP smoke passes 13/13. The initial test run using the short-name TEMP alias failed seven assertions; rerunning with the canonical directory resolved them. `npm run build/check/start/test` use direct Node entry points because Windows CMD misinterprets the ampersand in the project path.
+- Native LM Studio read-only status request timed out, so actual model inference remains unverified. No model was loaded during verification. Goose remains locked; original Command Center Phase 5 was not executed. Physical-GPU 60 FPS acceptance is unmeasured. Production is not approved.
+- Resume point: Agent Island Phase 4 (task assignment and visible real work), following native runtime availability and the original integration boundaries.
+
+Final integrated-build rerun: Phase 1 verified again, including orbit drag, at 51 FPS / 51 draws / 4,118 triangles (the assistant sprite is now present). Phase 2 live read-only roster reported Local assistant OFFLINE and installed Goose LOCKED. Phase 2–3 Playwright fixture repeated successfully with 13 checks. Evidence: `docs/phase-1-final-playwright.json`, `docs/phase-2-native-roster.json`, `docs/phase-2-3-playwright.json`.
+
+## Agent Island Phase 5 — isolated implementation and verification (2026-12-24)
+
+- **Tested now** — `npm run build` passed. The full Playwright phase suite passed, including deterministic idle movement, registered roster state, profile/project/model boundaries, restart persistence and no browser console/page errors.
+- **Tested now** — On a new roster identity, the World scene claims the first unclaimed JSON plot (`west-garden` in this run), shows a scripted foundation/framing/finishing sequence, then marks the site complete. Provider-call count remained unchanged throughout construction. The measured scene used 45 draw calls and Chromium V8 heap was 18 MB, under the requested 60-draw and 1-GB caps.
+- **Tested now** — The measured browser renderer was Radeon RX 9060 XT. Local scripted island behaviors do not invoke inference. The isolated production server is intended to run at http://127.0.0.1:4396/ with a data directory separate from the existing 4317 server.
+- **Documented** — Checkpoint details and claim labels are in `docs/phase-5-checkpoint.md`; machine-readable Playwright output is in `docs/phase-5-playwright.json`.
+- **Assumed** — Procedural sprites are a style interpretation of the supplied elemental hooded-agent sheet. No image pixels were imported into the application.
+- **Scope note** — The existing backend's profile capacity remains one additional model-backed assistant, mapped to the existing Research slot. Multi-agent config-driven capacity is not claimed. No changes were made to the original Downloads project or its live server.

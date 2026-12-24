@@ -34,6 +34,7 @@ if (production) {
             '.js': 'text/javascript',
             '.css': 'text/css',
             '.svg': 'image/svg+xml',
+            '.wav': 'audio/wav',
           } as Record<string, string>
         )[ext] ?? 'application/octet-stream',
       );

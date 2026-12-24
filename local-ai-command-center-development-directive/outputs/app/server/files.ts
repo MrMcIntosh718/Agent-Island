@@ -73,9 +73,11 @@ export async function safeProjectPath(root: string, relative: string) {
   const parts = normalized.split('/').filter((p) => p && p !== '.');
   if (parts.some((p) => p === '..' || !allowed(p)))
     throw failure('This path is outside the browsable project scope');
-  const base = path.resolve(root);
-  if ((await lstat(base)).isSymbolicLink() || !same(await realpath(base), base))
+  
+  const base = await realpath(path.resolve(root));
+  if ((await lstat(base)).isSymbolicLink())
     throw failure('Approved project root changed; select the project directory again');
+    
   let current = base;
   for (const part of parts) {
     current = path.join(current, part);

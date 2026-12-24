@@ -33,8 +33,12 @@ export function AttachmentReview({
           <div className="attachment-summary">
             <ShieldCheck size={17} />
             <span>
-              {batch.files.length} files · {(batch.totalBytes / 1024).toFixed(1)} KB ·{' '}
-              {batch.selections.filter((s) => s.kind === 'folder').length} folder selections
+              {batch.files.length} {batch.files.length === 1 ? 'file' : 'files'} ·{' '}
+              {batch.totalBytes < 1024
+                ? `${batch.totalBytes} bytes`
+                : `${(batch.totalBytes / 1024).toFixed(1)} KB`}{' '}
+              · {batch.selections.filter((s) => s.kind === 'folder').length} folder selection
+              {batch.selections.filter((s) => s.kind === 'folder').length === 1 ? '' : 's'}
             </span>
             <span className="tag">{batch.status === 'reviewed' ? 'REVIEWED' : 'NOT SENT'}</span>
           </div>

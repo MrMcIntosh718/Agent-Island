@@ -57,6 +57,12 @@ describe('structured response boundary', () => {
       ),
     ).toBeNull();
     expect(parseRich('unfinished')).toBeNull();
+    expect(
+      parseRich('```json\n{"version":1,"blocks":[{"type":"markdown","text":"42"}]}\n```')?.blocks,
+    ).toEqual([{ type: 'markdown', text: '42' }]);
+    expect(
+      parseRich('```json\n{"version":1,"blocks":[{"type":"html","text":"<script>"}]}\n```'),
+    ).toBeNull();
     expect(parseRich('x'.repeat(512001))).toBeNull();
   });
   it('accepts all supported component shapes', () => {

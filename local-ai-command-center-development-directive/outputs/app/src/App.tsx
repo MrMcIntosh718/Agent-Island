@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowDownToLine,
@@ -27,18 +27,37 @@ import { ValidationDashboard } from './components/ValidationDashboard';
 import { FileBrowser } from './components/FileBrowser';
 import {droppedFiles,localPreview} from './nativeAttachments';
 import { AttachmentReview } from './components/AttachmentReview';
+import { AgentIsland } from './components/AgentIsland';
+import { WorldTasks } from './components/WorldTasks';
 import { ContextDashboard } from './components/ContextDashboard';
-import { WishConsole } from './components/WishConsole';
-import { RuntimeStrip } from './components/RuntimeStrip';
 import type { AttachmentBatch, FileSelection } from '../shared/attachments';
 import { completionTarget, insertCompletion, referenceFor, type FileEntry } from '../shared/files';
 let sessionToken = '';
+let sessionRefresh: Promise<string> | undefined;
+function refreshSession() {
+  if (!sessionRefresh) {
+    sessionRefresh = fetch('/api/session').then(async response => {
+      if (!response.ok) throw new Error('Local session unavailable');
+      sessionToken = (await response.json()).token;
+      return sessionToken;
+    }).finally(() => { sessionRefresh = undefined; });
+  }
+  return sessionRefresh;
+}
 async function api(url: string, body?: unknown) {
-  const r = await fetch(`/api/${url}`, {
+  if (!sessionToken) await refreshSession();
+  const request = () => fetch(`/api/${url}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { Authorization: `Bearer ${sessionToken}`, 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  let r: Response;
+  try { r = await request(); } catch (error) { sessionToken = ''; throw error; }
+  // Authentication middleware rejects before handlers run, so a single retry is safe.
+  if (r.status === 401) {
+    await refreshSession();
+    r = await request();
+  }
   const data = await r.json();
   if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`);
   return data;
@@ -47,6 +66,7 @@ export function App() {
   const [state, setState] = useState<any>({ projects: [], commands: [] });
   const [project, setProject] = useState(localStorage.getItem('selectedProject') ?? '');
   const [detail, setDetail] = useState<any>({
+    projectId: null,
     messages: [],
     runs: [],
     checkpoints: [],
@@ -102,21 +122,7 @@ export function App() {
   const [settings, setSettings] = useState(false);
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [evidence, setEvidence] = useState<any[]>([]);
-  const [checklists, setChecklists] = useState<
-    { message_id: string; block_key: string; item_index: number; checked: number | boolean }[]
-  >([]);
-  const checklistValues = useMemo(() => {
-    const byMessage = new Map<string, Record<string, boolean>>();
-    for (const item of checklists) {
-      let values = byMessage.get(item.message_id);
-      if (!values) {
-        values = {};
-        byMessage.set(item.message_id, values);
-      }
-      values[`${item.block_key}:${item.item_index}`] = Boolean(item.checked);
-    }
-    return byMessage;
-  }, [checklists]);
+  const [checklists, setChecklists] = useState<any[]>([]);
   const [manifestOpen, setManifestOpen] = useState(false);
   const [manifestText, setManifestText] = useState('');
     const [handoffProgress, setHandoffProgress] = useState(0);
@@ -157,7 +163,7 @@ export function App() {
     setEvidence((await api('validation')).evidence);
   };
   const load = async (id = project) => {
-    if (id) setDetail(await api(`projects/${id}`));
+    if (id) setDetail({ ...(await api(`projects/${id}`)), projectId: id });
   };
   const checkModels = async () => {
     const r = await api('models');
@@ -172,8 +178,7 @@ export function App() {
     let cancelled = false;
     void (async () => {
       try {
-        const r = await fetch('/api/session');
-        sessionToken = (await r.json()).token;
+        await refreshSession();
         if (cancelled) return;
         await refresh();
         await checkModels();
@@ -189,12 +194,13 @@ export function App() {
     if (!project) return;
     let stopped = false;
     let polling = false;
+    let pollError = '';
     localStorage.setItem('selectedProject', project);
     cursor.current = 0;
     setEvents([]);
     setDrafts({});
     const poll = async () => {
-      if (polling || !sessionToken) return;
+      if (polling) return;
       polling = true;
       try {
         const [d, e, t, c] = await Promise.all([
@@ -204,7 +210,8 @@ export function App() {
           api(`projects/${project}/checklists`),
         ]);
         if (stopped) return;
-        setDetail(d);
+        if (pollError) { const resolved = pollError; setError(current => current === resolved ? '' : current); pollError = ''; }
+        setDetail({ ...d, projectId: project });
         setTelemetry(t);
         setChecklists(c.items);
         if (e.events.length) {
@@ -227,7 +234,7 @@ export function App() {
           });
         }
       } catch (e) {
-        if (!stopped) setError(String(e));
+        if (!stopped) { pollError = String(e); setError(pollError); }
       } finally {
         polling = false;
       }
@@ -341,11 +348,11 @@ export function App() {
       URL.revokeObjectURL(url);
     });
   }
-  const activityEvents = useMemo(() => events.filter((event) => event.type !== 'model.delta'), [events]);
   const current = state.projects.find((p: any) => p.id === project);
   const pending = detail.approvals.filter(
     (a: any) => a.status === 'pending' && a.expires > Date.now(),
   );
+  const pendingWorld = detail.projectId === project ? (detail.worldTasks ?? []).filter((task: any) => task.status === 'WAITING_FOR_APPROVAL') : [];
   const selectedApproval = detail.approvals.find((a: any) => a.id === approval);
   const active = detail.runs.filter((r: any) => ['running', 'queued'].includes(r.status));
   const suggestions = dismissedCompletion
@@ -561,7 +568,7 @@ export function App() {
                 <Activity size={15} />
                 Activity{' '}
                 <span className="count">
-                  {activityEvents.length}
+                  {events.filter((e) => e.type !== 'model.delta').length}
                 </span>
               </button>
               <button
@@ -590,19 +597,15 @@ export function App() {
                 <Layers size={15} />
                 Context
               </button>
-              <button
-                className={tab === 'genie' ? 'active' : ''}
-                onClick={() => setTab('genie')}
-              >
-                Genie
-              </button>
+              <button className={tab === 'world' ? 'active' : ''} onClick={() => setTab('world')}>World</button>
               <span className="private-label">
                 <Shield size={12} /> PRIVATE SESSION
               </span>
             </div>
             <div className="messages">
-              {tab === 'conversation' ? (
+              {tab === 'world' ? <AgentIsland key={project} project={project} tasks={detail.projectId === project ? detail.worldTasks ?? [] : []} request={api} messages={detail.projectId === project ? detail.messages : []} drafts={detail.projectId === project ? drafts : {}} runs={detail.projectId === project ? detail.runs : []} model={model} onModel={setModel} onModels={setModels} onModelError={setModelError} onSent={load} /> : tab === 'conversation' ? (
                 <>
+                  <WorldTasks tasks={detail.projectId === project ? detail.worldTasks ?? [] : []} project={project} request={api} refresh={load} />
                   {!detail.messages.length && (
                     <div className="welcome">
                       <div className="welcome-icon">
@@ -680,7 +683,11 @@ export function App() {
                         <RichResponse
                           content={m.content}
                           onApproval={setApproval}
-                          values={checklistValues.get(m.id)}
+                          values={Object.fromEntries(
+                            checklists
+                              .filter((c) => c.message_id === m.id)
+                              .map((c) => [`${c.block_key}:${c.item_index}`, !!c.checked]),
+                          )}
                           onChecklist={(blockKey, itemIndex, checked) =>
                             void action(async () => {
                               await api(`projects/${project}/checklists`, {
@@ -689,7 +696,7 @@ export function App() {
                                 itemIndex,
                                 checked,
                               });
-                              setChecklists((items) => [
+                              setChecklists((items: any[]) => [
                                 ...items.filter(
                                   (c) =>
                                     !(
@@ -725,11 +732,6 @@ export function App() {
                       </div>
                     </article>
                   ))}
-                </>
-              ) : tab === 'genie' ? (
-                <>
-                  <RuntimeStrip request={api} />
-                  <WishConsole request={api} />
                 </>
               ) : tab === 'context' ? (
                 <ContextDashboard
@@ -769,7 +771,9 @@ export function App() {
                   {!events.length && (
                     <p className="muted">No recorded activity for this project.</p>
                   )}
-                  {activityEvents.map((e) => (
+                  {events
+                    .filter((e) => e.type !== 'model.delta')
+                    .map((e) => (
                       <div className="event" key={e.seq}>
                         <span className="tiny-dot" />
                         <div>
@@ -785,7 +789,7 @@ export function App() {
               )}
               <div ref={bottom} />
             </div>
-            <div className={`composer-wrap ${dragging?'drop-active':''}`} onDragOver={event=>{if(event.dataTransfer.types.includes('Files')){event.preventDefault();setDragging(true);}}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);if(busy)return;void droppedFiles(event.dataTransfer).then(result=>previewNative(result.files,result.omissions)).catch(error=>setError(String(error)));}}>
+            <div hidden={tab === 'world'} className={`composer-wrap ${dragging?'drop-active':''}`} onDragOver={event=>{if(event.dataTransfer.types.includes('Files')){event.preventDefault();setDragging(true);}}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);if(busy)return;void droppedFiles(event.dataTransfer).then(result=>previewNative(result.files,result.omissions)).catch(error=>setError(String(error)));}}>
               <input ref={nativeFiles} type="file" multiple hidden onChange={event=>{const items=Array.from(event.target.files??[]).map(file=>({file,path:file.name}));event.target.value='';if(items.length)void previewNative(items);}}/>
               <input ref={nativeFolder} type="file" multiple {...{webkitdirectory:''}} hidden onChange={event=>{const items=Array.from(event.target.files??[]).map(file=>({file,path:file.webkitRelativePath||file.name}));event.target.value='';void previewNative(items,items.length?[]:['The selected folder is empty.']);}}/>
               <div className="native-attachment-tools"><Button disabled={!project||busy} onClick={()=>nativeFiles.current?.click()}>Browse files (Windows)</Button><Button disabled={!project||busy} onClick={()=>nativeFolder.current?.click()}>Browse folder (Windows)</Button><span>{dragging?'Drop to preview':'Drop files or folders here'}</span></div>
@@ -1044,14 +1048,14 @@ export function App() {
               <div className="card-heading">
                 <Shield size={15} />
                 <h3>Approvals</h3>
-                <span className="count">{pending.length}</span>
+                <span className="count">{pending.length + pendingWorld.length}</span>
               </div>
-              {pending.length ? (
-                pending.map((a: any) => (
+              {pending.length + pendingWorld.length ? (
+                <> {pending.map((a: any) => (
                   <Button key={a.id} onClick={() => setApproval(a.id)}>
                     Review {a.kind}
                   </Button>
-                ))
+                ))} {pendingWorld.map((task: any) => <Button key={task.id} onClick={() => {setTab('world');setTimeout(()=>document.getElementById(`island-task-${task.id}`)?.scrollIntoView({block:'nearest'}),100);}}>Review Island task</Button>)} </>
               ) : (
                 <div className="quiet-state">
                   <Shield size={16} />
@@ -1101,20 +1105,11 @@ export function App() {
         onClose={() => setAttachmentPreview(null)}
         onConfirm={() => void confirmAttachments()}
         onRemove={(path) => {
-          if (!attachmentPreview) return;
-          const files = attachmentPreview.files.filter((file) => file.path !== path);
-          setAttachmentPreview(
-            files.length
-              ? {
-                  ...attachmentPreview,
-                  id: `local-${crypto.randomUUID()}`,
-                  files,
-                  selections: files.map((file) => ({ path: file.path, kind: 'file' })),
-                  totalBytes: files.reduce((sum, file) => sum + file.bytes, 0),
-                  status: 'staged',
-                }
-              : null,
-          );
+          const remaining = attachmentPreview!.files
+            .filter((f) => f.path !== path)
+            .map((f) => ({ path: f.path, kind: 'file' as const }));
+          if (!remaining.length) setAttachmentPreview(null);
+          else {const batch=attachmentPreview!;const files=batch.files.filter(f=>f.path!==path);setAttachmentPreview({...batch,id:`local-${crypto.randomUUID()}`,files,selections:batch.selections.filter(selection=>files.some(file=>selection.kind==='folder'?(!selection.path||file.path.startsWith(selection.path+'/')):file.path===selection.path)),totalBytes:files.reduce((sum,f)=>sum+f.bytes,0),status:'staged'});}
         }}
       />
       <Dialog
@@ -1299,3 +1294,13 @@ export function App() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+

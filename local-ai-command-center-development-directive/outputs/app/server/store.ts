@@ -20,7 +20,7 @@ export class Store {
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
  `);
     const version = Number((this.db.prepare('PRAGMA user_version').get() as any).user_version);
-    if (version > 4) throw new Error('Database belongs to a newer application version');
+    if (version > Math.max(...migrations.map(migration => migration.version))) throw new Error('Database belongs to a newer application version');
     if (version < 1) this.db.exec('PRAGMA user_version=1');
     for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
       if (version < migration.version) {
@@ -38,6 +38,7 @@ export class Store {
     this.db
       .prepare("UPDATE runs SET status='interrupted' WHERE status IN ('queued','running')")
       .run();
+    this.db.prepare("UPDATE world_tasks SET state='blocked', blocker='Application restarted before the task run was committed' WHERE state IN ('starting','pending') AND run_id IS NULL").run();
     this.db.prepare("UPDATE approvals SET status='expired' WHERE status='pending'").run();
   }
   all(sql: string, ...params: any[]) {
@@ -109,3 +110,5 @@ export class Store {
     this.db.close();
   }
 }
+
+

@@ -103,7 +103,8 @@ export type Block = z.infer<typeof blockSchema>;
 export function parseRich(raw: string): Rich | null {
   if (raw.length > 512000) return null;
   try {
-    return richSchema.parse(JSON.parse(raw));
+    const fenced = raw.trim().match(/^```json\s*([\s\S]*?)\s*```$/i);
+    return richSchema.parse(JSON.parse(fenced?.[1] ?? raw));
   } catch {
     return null;
   }

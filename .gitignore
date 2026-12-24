@@ -1,6 +1,18 @@
-node_modules/
-dist/
-.data/
-coverage/
-*.log
-.npm-cache/
+# Local npm cache and preview process logs
+/local-ai-command-center-development-directive/work/app-npm-cache/
+/local-ai-command-center-development-directive/work/preview.stderr.log
+/local-ai-command-center-development-directive/work/preview.stdout.log
+
+# Local SQLite state, including journal and WAL sidecars
+/local-ai-command-center-development-directive/outputs/app/server/command-center.sqlite
+/local-ai-command-center-development-directive/outputs/app/server/command-center.sqlite-*
+
+# Generated diagnostic reports
+/local-ai-command-center-development-directive/outputs/api-diagnostic-*.json
+/local-ai-command-center-development-directive/outputs/connectivity-*.json
+/local-ai-command-center-development-directive/outputs/app/docs/build-results.json
+/local-ai-command-center-development-directive/outputs/app/docs/dependency-audit.json
+/local-ai-command-center-development-directive/outputs/app/docs/file-browser-browser-checks.json
+/local-ai-command-center-development-directive/outputs/app/docs/http-smoke-results.json
+/local-ai-command-center-development-directive/outputs/app/docs/integration-diagnostic.json
+/local-ai-command-center-development-directive/outputs/app/docs/test-results.json

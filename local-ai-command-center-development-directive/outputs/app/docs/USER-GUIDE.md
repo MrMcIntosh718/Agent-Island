@@ -36,12 +36,6 @@ Use **Edit project state** to update `objectives`, `constraints`, and `projectKn
 
 The default dark palette is now blue, black and gold, with a coordinated blue/gold light palette.
 
-## Genie Mode and portraits
-
-Open the **Genie** tab for the Wish Console and live resource strip. Console dry runs use the same precheck and strict effect validation as Genie Mode, log the result, and never apply effects or spend a wish. Applied wish effects record their before-state and can be undone newest-first. Genie Mode reserves interactive GPU priority; new heavy work waits until its hold is released or expires.
-
-Portrait generation is a separate manual job and never runs when Genie Mode starts. Configure ComfyUI's loopback API (default `http://127.0.0.1:8188`) and set `COMFYUI_WORKFLOW_PATH` to an API-format workflow JSON file containing `__PROMPT__` and `__SEED__` placeholders. The optional `__AGENT_ID__` placeholder is replaced with the selected agent ID. `COMFYUI_DEVICE_INDEX` selects the device reported by `/system_stats` (default `0`). The app starts the job only while the GPU is idle and ComfyUI reports at least 6 GiB free VRAM; an unavailable measurement blocks generation. Generated images are bounded, validated, and atomically saved in the app data directory. Missing images continue to use the procedural portrait.
-
 ## Command reference
 
 | Command | Arguments and actual behavior |
