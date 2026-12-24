@@ -24,14 +24,21 @@
       "Implemented rich components, all command handlers, metadata handoffs and reviewed recovery",
       "Added separate application/runtime evidence dashboard",
       "Verified isolated automated tests and real HTTP-process smoke",
-      "Verified API connectivity with ten read-only HTTP 200 responses"
+      "Verified API connectivity with ten read-only HTTP 200 responses",
+      "Agent Island Phase 1 browser acceptance: Three.js canvas, movement, camera and screenshot evidence",
+      "Agent Island Phase 2 agent roster with verified backend status polling and offline/locked reporting",
+      "Agent Island Phase 3 shared chat with sprite selection, streaming and two-way history verified via isolated provider fixture",
+      "44/44 Vitest tests including junction acceptance and 13/13 HTTP smoke"
     ],
     "pendingTasks": [
       "Browser visual and interaction acceptance",
       "Windows junction/reparse acceptance in an environment that permits test junctions",
       "Goose permission-transport and filesystem-confinement acceptance",
       "Three native analyzer fidelity runs only when every prerequisite and required approval holds",
-      "Optional desktop deployment proposal"
+      "Optional desktop deployment proposal",
+      "Native LM Studio inference verification when the existing model is already loaded",
+      "Agent Island Phase 4 task assignment and visible work",
+      "Physical GPU 60 FPS measurement"
     ],
     "decisions": [
       "No model loading, settings changes, recipe changes, or native agent launches",
@@ -388,13 +395,60 @@
       "Analyzer fidelity 0/3; no actual native test executed",
       "Warm diagnostic script overrides GOOSE_MODE=auto and must not be run unchanged",
       "Browser automation session failure",
-      "Temporary junction creation denied by sandbox"
+      "Temporary junction creation denied by sandbox",
+      "LM Studio native status endpoint timed out on 2026-12-23; Agent Island chat fixture verified"
     ],
     "nextActions": [
       "Open local preview and perform browser acceptance",
       "Resolve junction acceptance using an authorized environment",
       "Review a concrete safe Goose adapter integration plan before enabling agent execution",
-      "Keep app development and native Goose validation evidence separate"
+      "Keep app development and native Goose validation evidence separate",
+      "Resume Agent Island Phase 4 after reviewing native runtime availability"
     ]
+  },
+  "agentIsland": {
+    "observedAt": "2026-12-23T18:21:55.278Z",
+    "phase1": {
+      "status": "browser-accepted",
+      "evidence": "docs/phase-1-playwright.json",
+      "measuredPerformance": "51 FPS · 49 draws · 4,092 tris",
+      "physicalGpu60Fps": "unverified",
+      "finalIntegratedBuild": {
+        "evidence": "docs/phase-1-final-playwright.json",
+        "stats": "51 FPS · 51 draws · 4,118 tris"
+      }
+    },
+    "phase2": {
+      "status": "application-verified",
+      "evidence": "docs/phase-2-3-playwright.json",
+      "liveReadOnlyEvidence": "docs/phase-2-native-roster.json",
+      "liveStatuses": [
+        {
+          "id": "local-assistant",
+          "status": "OFFLINE"
+        },
+        {
+          "id": "goose",
+          "status": "LOCKED"
+        }
+      ]
+    },
+    "phase3": {
+      "status": "application-verified",
+      "evidence": "docs/phase-2-3-playwright.json",
+      "provider": "Controlled LM Studio HTTP/SSE fixture; actual app server and SQLite, no native inference",
+      "nativeInference": "blocked: LM Studio status endpoint timed out",
+      "latestFixtureObservation": "2026-12-23T18:21:42.288Z"
+    },
+    "regression": {
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "httpSmokePassed": 13,
+      "evidence": "docs/phase-2-3-vitest.json"
+    },
+    "nextPhase": 4,
+    "gooseExecutionEnabled": false,
+    "productionApproved": false
   }
 }

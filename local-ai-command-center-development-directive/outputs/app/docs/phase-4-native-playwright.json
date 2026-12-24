@@ -1,0 +1,129 @@
+{
+  "observedAt": "2026-12-23T19:40:24.036Z",
+  "provider": "Native LM Studio Gemma",
+  "checks": [
+    "Unauthenticated task read rejected",
+    "Goose execution rejected",
+    "Native Gemma conversation reply observed",
+    "Assistant walks toward Black House during assigned task",
+    "Result and 75% recorded from actual completed stream",
+    "Concurrent world rendering and verified task execution sampled",
+    "100% requires operator review",
+    "Verified task result shared with Command Center",
+    "SQLite run, result, review and conversation agree",
+    "Duplicate review denied",
+    "No browser console or page errors"
+  ],
+  "errors": [],
+  "task": {
+    "id": "98b15b73-64db-4a8e-8c58-28c765a962af",
+    "agentId": "local-assistant",
+    "agentName": "Local assistant",
+    "model": "google/gemma-4-12b-qat",
+    "text": "Calculate 17 + 25. Return only the number.",
+    "runId": "6d411cdb-c221-4cc9-95df-567d37f40a05",
+    "created": "2026-12-23T19:40:16.176Z",
+    "mode": "manual",
+    "status": "COMPLETED",
+    "progress": 100,
+    "result": "42",
+    "evidence": [
+      "Loaded model and queue preflight accepted",
+      "Adapter emitted nonempty response output",
+      "Stream completed; response saved to project history",
+      "Operator reviewed and accepted result"
+    ],
+    "blocker": null,
+    "reviewedAt": "2026-12-23T19:40:23.941Z",
+    "elapsedMs": 7765,
+    "checkpointId": "216865ae-b7c5-46f7-aa8d-158d9775ff10"
+  },
+  "renderState": {
+    "x": 4,
+    "y": 1.4,
+    "z": 3,
+    "screenX": 0.5189558209724923,
+    "screenY": 0.5299000500306046
+  },
+  "resourceMeasurement": {
+    "sampleMs": 7628.542300000001,
+    "renderer": "ANGLE (AMD, AMD Radeon RX 9060 XT (0x00007590) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 458,
+    "fps": 60.03768242852897,
+    "hostCpuPercent": 27.3777410372433,
+    "hostRam": {
+      "totalBytes": 17109446656,
+      "usedStartBytes": 15746035712,
+      "usedEndBytes": 16033726464
+    },
+    "telemetry": {
+      "timestamp": "2026-12-23T19:40:23.732Z",
+      "source": "Node.js OS/process APIs",
+      "host": {
+        "totalMemory": 17109446656,
+        "freeMemory": 1075720192,
+        "logicalCpus": 12,
+        "uptime": 60833.39
+      },
+      "process": {
+        "pid": 11008,
+        "rss": 136458240,
+        "cpuMicroseconds": {
+          "user": 1796000,
+          "system": 468000
+        },
+        "uptime": 33.7570007
+      },
+      "queue": {
+        "waiting": 0
+      },
+      "gpu": {
+        "available": true,
+        "source": "Windows WDDM performance counters via CIM; raw per-adapter memory and per-engine process samples",
+        "timestamp": "2026-12-23T19:40:11.749Z",
+        "memory": [
+          {
+            "Name": "luid_0x00000000_0x0000C04B_phys_0",
+            "DedicatedUsage": 0,
+            "SharedUsage": 8192
+          },
+          {
+            "Name": "luid_0x00000000_0x0000A373_phys_0",
+            "DedicatedUsage": 10835869696,
+            "SharedUsage": 1183092736
+          }
+        ],
+        "engines": [
+          {
+            "Name": "pid_10652_luid_0x00000000_0x0000A373_phys_0_eng_12_engtype_Video Codec 0",
+            "UtilizationPercentage": 2
+          },
+          {
+            "Name": "pid_10652_luid_0x00000000_0x0000A373_phys_0_eng_9_engtype_High Priority 3D",
+            "UtilizationPercentage": 5
+          },
+          {
+            "Name": "pid_10700_luid_0x00000000_0x0000A373_phys_0_eng_0_engtype_3D",
+            "UtilizationPercentage": 3
+          },
+          {
+            "Name": "pid_1844_luid_0x00000000_0x0000A373_phys_0_eng_9_engtype_High Priority 3D",
+            "UtilizationPercentage": 1
+          },
+          {
+            "Name": "pid_3648_luid_0x00000000_0x0000A373_phys_0_eng_1_engtype_Copy",
+            "UtilizationPercentage": 3
+          },
+          {
+            "Name": "pid_3648_luid_0x00000000_0x0000A373_phys_0_eng_2_engtype_Compute 0",
+            "UtilizationPercentage": 84
+          }
+        ]
+      }
+    },
+    "gpuResources": {
+      "geometries": 18,
+      "textures": 4
+    }
+  }
+}

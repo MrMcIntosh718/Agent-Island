@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-12-23T18:15:59.498Z",
+  "stats": "51 FPS · 49 draws · 4,092 tris",
+  "checks": [
+    "World tab",
+    "WebGL canvas",
+    "WASD input",
+    "click-to-move input",
+    "zoom input",
+    "reset camera"
+  ],
+  "errors": []
+}

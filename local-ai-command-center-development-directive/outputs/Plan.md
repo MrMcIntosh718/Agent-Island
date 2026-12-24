@@ -6,7 +6,7 @@
 
 ## Milestone A: Baseline & Architecture
 - [x] Pre-Development Audit (Complete)
-- [ ] Plan Formulation & Approval (Current)
+- [x] Plan Formulation & Approval (Complete — Agent Island\Plan.md, Phase 0 done)
 
 ## Milestone B: Command Center Completion
 - **Job B1:** Build & Type Check Verification. Run `npm run check` and `npm run build` from `outputs/app`. Verify `dist` creation.

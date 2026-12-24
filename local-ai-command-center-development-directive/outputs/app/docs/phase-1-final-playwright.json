@@ -1,0 +1,22 @@
+{
+  "timestamp": "2026-12-23T19:31:21.025Z",
+  "stats": "49 FPS · 40 draws · 2,516 tris",
+  "stableFps": 60.01409383614194,
+  "renderer": "ANGLE (AMD, AMD Radeon RX 9060 XT (0x00007590) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "spriteBatches": 1,
+  "checks": [
+    "World tab",
+    "WebGL canvas",
+    "WASD movement",
+    "click-to-move input",
+    "zoom input",
+    "orbit drag",
+    "reset camera",
+    "read-only test state",
+    "shore collision",
+    "building and cliff click rejection",
+    "click-to-move reaches walkable target",
+    "stable 60 FPS balanced graphics"
+  ],
+  "errors": []
+}

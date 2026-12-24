@@ -473,12 +473,3 @@ Development preview with isolated application tests and HTTP smoke evidence. Rea
 - Resume point: Agent Island Phase 4 (task assignment and visible real work), following native runtime availability and the original integration boundaries.
 
 Final integrated-build rerun: Phase 1 verified again, including orbit drag, at 51 FPS / 51 draws / 4,118 triangles (the assistant sprite is now present). Phase 2 live read-only roster reported Local assistant OFFLINE and installed Goose LOCKED. Phase 2–3 Playwright fixture repeated successfully with 13 checks. Evidence: `docs/phase-1-final-playwright.json`, `docs/phase-2-native-roster.json`, `docs/phase-2-3-playwright.json`.
-
-## Agent Island Phase 5 — isolated implementation and verification (2026-12-24)
-
-- **Tested now** — `npm run build` passed. The full Playwright phase suite passed, including deterministic idle movement, registered roster state, profile/project/model boundaries, restart persistence and no browser console/page errors.
-- **Tested now** — On a new roster identity, the World scene claims the first unclaimed JSON plot (`west-garden` in this run), shows a scripted foundation/framing/finishing sequence, then marks the site complete. Provider-call count remained unchanged throughout construction. The measured scene used 45 draw calls and Chromium V8 heap was 18 MB, under the requested 60-draw and 1-GB caps.
-- **Tested now** — The measured browser renderer was Radeon RX 9060 XT. Local scripted island behaviors do not invoke inference. The isolated production server is intended to run at http://127.0.0.1:4396/ with a data directory separate from the existing 4317 server.
-- **Documented** — Checkpoint details and claim labels are in `docs/phase-5-checkpoint.md`; machine-readable Playwright output is in `docs/phase-5-playwright.json`.
-- **Assumed** — Procedural sprites are a style interpretation of the supplied elemental hooded-agent sheet. No image pixels were imported into the application.
-- **Scope note** — The existing backend's profile capacity remains one additional model-backed assistant, mapped to the existing Research slot. Multi-agent config-driven capacity is not claimed. No changes were made to the original Downloads project or its live server.

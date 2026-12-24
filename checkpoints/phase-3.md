@@ -1,0 +1,21 @@
+## Agent Island Phase 2–3 — implemented and verified (2026-12-23)
+
+- Phase 2: authenticated `GET /api/world/agents` derives project run and approval state from SQLite, reads currently loaded LM Studio models, and reports Goose as locked or offline. The roster refreshes every five seconds and grays unavailable agents. An observed reconnect updates both the roster and the Command Center model selector.
+- Phase 3: click the assistant sprite or roster entry to open chat. `POST /api/world/chat` accepts only the local assistant and an explicit loaded model, uses the existing serialized queue and event stream, and stores messages in the selected project's conversation. Conversation and World share history and streaming drafts. Goose chat is denied.
+- Playwright: 13 checks passed against the actual application server, isolated SQLite, and a controlled LM Studio HTTP/SSE fixture. Offline-to-online polling, sprite selection, streaming, working/completed states, and two-way history sync passed with no page errors. See `app/docs/phase-2-3-playwright.json` and `app/docs/phase-3-*.png`.
+- Regression: TypeScript and Vite build pass; all 44 Vitest checks (including Windows junction cases) pass with a canonical Windows TEMP/TMP path; real HTTP smoke passes 13/13. The initial test run using the short-name TEMP alias failed seven assertions; rerunning with the canonical directory resolved them. `npm run build/check/start/test` use direct Node entry points because Windows CMD misinterprets the ampersand in the project path.
+- Native LM Studio read-only status request timed out, so actual model inference remains unverified. No model was loaded during verification. Goose remains locked; original Command Center Phase 5 was not executed. Physical-GPU 60 FPS acceptance is unmeasured. Production is not approved.
+- Resume point: Agent Island Phase 4 (task assignment and visible real work), following native runtime availability and the original integration boundaries.
+
+Final integrated-build rerun: Phase 1 verified again, including orbit drag, at 51 FPS / 51 draws / 4,118 triangles (the assistant sprite is now present). Phase 2 live read-only roster reported Local assistant OFFLINE and installed Goose LOCKED. Phase 2–3 Playwright fixture repeated successfully with 13 checks. Evidence: `docs/phase-1-final-playwright.json`, `docs/phase-2-native-roster.json`, `docs/phase-2-3-playwright.json`.
+
+## Current native acceptance
+Actual Gemma responded exactly `ISLAND_CHAT_OK` (plain or equivalent strict structured Markdown block). Native chat went through real Fastify server, existing queue, event stream and isolated SQLite. Two-way Conversation/World history and streaming are tested with controlled provider fixture, native output verified in `phase-4-native-playwright.json`. Rich JSON fenced only is strictly schema-validated before display; raw result available in task details.
+
+## Phase 3 follow-up — 3D placeholders, cameras and live chat
+
+- **Tested now.** The isolated World renders three 3D humanoid placeholders with distinct outfits, status lights and walking animation when their existing navigation routes are active. The free isometric camera supports OrbitControls, with a follow selector for the three positions. No player mesh is rendered.
+- **Tested now.** Headed Edge verified the avatar count, switching to follow and back to free view, and opening the assistant chat by clicking its mesh. The World chat POST routed to Nanbeige 3B at the existing LM Studio service. The prompt asked for 19 plus 24. The run completed with 43 streaming deltas, and the World chat displayed 43. No page errors were recorded. The test script and screenshot are in C:/Users/Professor X/AppData/Local/Temp/agent-island-phase2-1798122662532.
+- **Documented.** Earlier Phase 3 and 4 entries cover the sprite-based World and the existing chat and task queue that this implementation reuses.
+- **Pending.** These are primitive placeholders. Final GLB characters and full animation polish remain open. The native chat verification covered the model-backed Local assistant. The other slots retain their existing registration and availability rules.
+- **Tested now.** Test server 4395 shut down, and the original server on 4317 continued to respond.

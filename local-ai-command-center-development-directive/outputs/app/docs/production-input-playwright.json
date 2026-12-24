@@ -1,0 +1,15 @@
+{
+  "observedAt": "2026-12-23T19:40:44.252Z",
+  "checks": [
+    "File chooser preview and validation for unsupported/oversized files",
+    "Confirming preview performs no upload or inference",
+    "Reviewed draft removal",
+    "Folder picker preserves real relative path",
+    "Chromium native-path file drag reaches shared preview",
+    "Chromium directory drag preserves relative paths and stays local",
+    "Explicit Send alone stages and sends reviewed content",
+    "No browser console or page errors"
+  ],
+  "errors": [],
+  "dropMethod": "Chrome DevTools Input.dispatchDragEvent with native filesystem paths, not physical Explorer mouse drag"
+}

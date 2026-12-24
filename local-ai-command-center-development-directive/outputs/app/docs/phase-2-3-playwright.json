@@ -1,0 +1,20 @@
+{
+  "observedAt": "2026-12-23T19:38:45.240Z",
+  "provider": "Controlled LM Studio HTTP/SSE fixture; actual app server and SQLite, no native inference",
+  "checks": [
+    "Roster authentication",
+    "Goose chat denied",
+    "Offline roster observed",
+    "Offline send disabled",
+    "Goose roster gate visible",
+    "Five second polling observes recovery",
+    "Click assistant character opens chat",
+    "World streaming through actual backend queue",
+    "Working status from active run",
+    "Completed status and final response",
+    "Shared Command Center conversation history",
+    "Command Center messages appear in Island",
+    "No uncaught browser errors"
+  ],
+  "errors": []
+}

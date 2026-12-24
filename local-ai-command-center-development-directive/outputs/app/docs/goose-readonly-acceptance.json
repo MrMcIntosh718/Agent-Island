@@ -1,0 +1,53 @@
+{
+  "observedAt": "2026-12-23T19:34:06.1141436Z",
+  "installedVersion": "1.64.0",
+  "recipeValidation": [
+    {
+      "file": "orchestrator.yaml",
+      "exitCode": 0
+    },
+    {
+      "file": "subrecipes/analyzer.yaml",
+      "exitCode": 0
+    },
+    {
+      "file": "subrecipes/fast-check.yaml",
+      "exitCode": 0
+    },
+    {
+      "file": "subrecipes/coder.yaml",
+      "exitCode": 1,
+      "diagnostic": "missing field title"
+    },
+    {
+      "file": "subrecipes/writer.yaml",
+      "exitCode": 0
+    }
+  ],
+  "integrity": [
+    {
+      "path": "D:\\goose-recipes\\orchestrator.yaml",
+      "length": 7214,
+      "sha256": "0E2A3E357569B2A75AFCAB911DA881B188D3FF12C02905566D2924843106014F"
+    },
+    {
+      "path": "D:\\goose-recipes\\validate-recipes.ps1",
+      "length": 2591,
+      "sha256": "5A8E5EF58C7E46D361E27F8CD6268DEFDB537916A607FD546FADCFE3BB0303DB"
+    },
+    {
+      "path": "D:\\goose-recipes\\subrecipes\\coder.yaml",
+      "length": 3,
+      "sha256": "6BDF66B5BF2A44E658BEA2EE86695AB150A06E600BF67CD5CCE245AD54962C61"
+    },
+    {
+      "path": "C:\\Users\\Professor X\\goose-test-sandbox\\phase4-a39a0ceb9a0e488598995f7262b04950.txt",
+      "length": 14,
+      "sha256": "FAB486273B1AB1614D398161EBB78F820ED292E30BE0C37AD9CA3F12884B9BB8"
+    }
+  ],
+  "originalCoderHash": "342F4E1F7E44EDE9945D36ED5F0FA1EC423988C07EB01239299DAD5227F1704E",
+  "confinement": "Goose ACP and CLI available, no accepted permission transport or filesystem confinement. Docker/Podman not installed; WSL list class not registered.",
+  "analyzerAccepted": 0,
+  "nativeExecutionEnabled": false
+}

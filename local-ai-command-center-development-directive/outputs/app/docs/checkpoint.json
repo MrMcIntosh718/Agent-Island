@@ -3,5 +3,50 @@
   "checkpointId": "f3787f2b-a2f4-4c26-9bc5-16671f7c9af5",
   "database": "C:\\Users\\Professor X\\Documents\\Codex\\2026-12-21\\local-ai-command-center-development-directive\\outputs\\app\\.data\\command-center.sqlite",
   "createdAt": "2026-12-21T22:01:58.754Z",
-  "automaticResume": false
+  "automaticResume": false,
+  "agentIsland": {
+    "observedAt": "2026-12-23T18:21:55.278Z",
+    "phase1": {
+      "status": "browser-accepted",
+      "evidence": "docs/phase-1-playwright.json",
+      "measuredPerformance": "51 FPS · 49 draws · 4,092 tris",
+      "physicalGpu60Fps": "unverified",
+      "finalIntegratedBuild": {
+        "evidence": "docs/phase-1-final-playwright.json",
+        "stats": "51 FPS · 51 draws · 4,118 tris"
+      }
+    },
+    "phase2": {
+      "status": "application-verified",
+      "evidence": "docs/phase-2-3-playwright.json",
+      "liveReadOnlyEvidence": "docs/phase-2-native-roster.json",
+      "liveStatuses": [
+        {
+          "id": "local-assistant",
+          "status": "OFFLINE"
+        },
+        {
+          "id": "goose",
+          "status": "LOCKED"
+        }
+      ]
+    },
+    "phase3": {
+      "status": "application-verified",
+      "evidence": "docs/phase-2-3-playwright.json",
+      "provider": "Controlled LM Studio HTTP/SSE fixture; actual app server and SQLite, no native inference",
+      "nativeInference": "blocked: LM Studio status endpoint timed out",
+      "latestFixtureObservation": "2026-12-23T18:21:42.288Z"
+    },
+    "regression": {
+      "passed": 44,
+      "failed": 0,
+      "skipped": 0,
+      "httpSmokePassed": 13,
+      "evidence": "docs/phase-2-3-vitest.json"
+    },
+    "nextPhase": 4,
+    "gooseExecutionEnabled": false,
+    "productionApproved": false
+  }
 }

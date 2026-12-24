@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-24T16:02:12.747Z",
+  "observedAt": "2026-12-23T19:39:49.788Z",
   "checks": [
     "Two actual integration identities rendered; Goose remains locked",
     "Locked sprite opens real availability panel",
@@ -16,8 +16,7 @@
     "Autonomous mode queues explicitly assigned tasks serially only",
     "Manual mode permits one execution at a time",
     "SQLite restart restores modes, quality, camera, district and reviewed task history without inference",
-    "New roster entry claims west-garden and completes scripted construction with zero provider calls, 45 draws, and 18 MB JS heap",
-    "Registered model-backed profile occupies its vacant home and office",
+    "Registered real model-backed profile occupies vacant home and office without scene redesign",
     "Office capacity and profile/project/model boundaries enforced",
     "Registered profile executes a real queued fixture task with attributed history",
     "Registered identity and assignment survive SQLite restart",
@@ -27,14 +26,14 @@
   "provider": "Controlled LM Studio fixture; real Fastify and SQLite restart",
   "quality": {
     "economy": {
-      "fps": 29.789505996559857,
+      "fps": 29.8823207044911,
       "pixelRatio": 0.8,
       "shadows": false,
       "maxFps": 30,
       "renderer": "ANGLE (AMD, AMD Radeon RX 9060 XT (0x00007590) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     "quality": {
-      "fps": 59.98592721127178,
+      "fps": 60.104075856224334,
       "pixelRatio": 1.5,
       "shadows": true,
       "maxFps": 60

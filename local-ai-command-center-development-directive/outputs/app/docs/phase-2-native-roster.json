@@ -1,0 +1,28 @@
+{
+  "observedAt": "2026-12-23T19:31:03.382Z",
+  "agents": [
+    {
+      "id": "local-assistant",
+      "name": "Local assistant",
+      "status": "IDLE",
+      "models": [
+        "google/gemma-4-12b-qat"
+      ],
+      "locationId": "local-assistant",
+      "home": "West cottage",
+      "office": "Operations",
+      "reason": "Project conversation and run status"
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "status": "LOCKED",
+      "models": [],
+      "installed": true,
+      "locationId": "goose",
+      "home": "East cottage",
+      "office": "Engineering",
+      "reason": "Execution locked pending permission and confinement acceptance"
+    }
+  ]
+}

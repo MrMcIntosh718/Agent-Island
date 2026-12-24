@@ -1,0 +1,45 @@
+{
+  "observedAt": "2026-12-23T19:40:37.965Z",
+  "checks": [
+    "Native loaded Gemma-backed assistant registered and rendered in vacant home/office",
+    "Actual registered assistant returned the exact native model answer",
+    "Native result attributed to profile, reviewed, and checkpointed"
+  ],
+  "errors": [],
+  "agent": {
+    "id": "13b5452f-6885-40c6-a002-d0befeae59ec",
+    "name": "Research acceptance",
+    "status": "IDLE",
+    "models": [
+      "google/gemma-4-12b-qat"
+    ],
+    "locationId": "research-slot",
+    "home": "South cottage",
+    "office": "Research",
+    "reason": "Registered local model assistant"
+  },
+  "record": {
+    "id": "ab8fbf0c-6f0f-433a-a318-7e77fda741e9",
+    "agentId": "13b5452f-6885-40c6-a002-d0befeae59ec",
+    "agentName": "Research acceptance",
+    "model": "google/gemma-4-12b-qat",
+    "text": "Calculate 3 times 7. Return only 21.",
+    "runId": "07008729-ad1f-4b3b-9fda-cca0bad77af8",
+    "created": "2026-12-23T19:40:29.725Z",
+    "mode": "manual",
+    "status": "COMPLETED",
+    "progress": 100,
+    "result": "21",
+    "evidence": [
+      "Loaded model and queue preflight accepted",
+      "Adapter emitted nonempty response output",
+      "Stream completed; response saved to project history",
+      "Operator reviewed and accepted result"
+    ],
+    "blocker": null,
+    "reviewedAt": "2026-12-23T19:40:37.792Z",
+    "elapsedMs": 8067,
+    "checkpointId": "2e942e7f-72a5-4c5d-a75f-a91cae0b98e9"
+  },
+  "render": "ANGLE (AMD, AMD Radeon RX 9060 XT (0x00007590) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

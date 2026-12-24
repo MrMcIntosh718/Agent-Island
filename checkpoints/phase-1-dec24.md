@@ -1,0 +1,10 @@
+# December 24 Phase 1 checkpoint
+
+## December 24 follow-up — Phase 1 source and analyzer reconciliation
+
+- **Tested now — source.** The requested Agent Island folder is `D:\Projects&Ideas\Agent Island`. It holds the plan and checkpoints. The integrated World source is at `D:\Projects&Ideas\AiCommandCenter\outputs\app`. It contains Three.js, World components, and World chat and task routes. The old sibling path listed above is absent. The active server on port 4317 loads from the separate Git checkout under `C:\Users\Professor X\Downloads\Agent Island\local-ai-command-center-development-directive\outputs\app`. Its current main has no integrated World implementation.
+- **Tested now — analyzer.** The running app reports 0/3 from its explicitly historical release baseline. Its live validation endpoint returns three PENDING analyzer records and a PENDING native approval record. Both source copies implement an explicit Goose 403 gate for approval transport and filesystem confinement. Keep that gate in force. The gate was inspected in source without invoking delegation.
+- **Documented — December 23.** The operator's December 24 build brief reports 3/3 with blockers cleared on December 23. The local Phase 4 and Phase 5 checkpoints document successful native LM Studio chat and World tasks. The analysis queue tracks Goose separately. No matching accepted Goose run artifacts were found in the checked source docs, checkpoints, or recipe notes. Record the operator result as reported and keep the current app's verified acceptance count distinct. Reconcile against dated run evidence, including tool calls and approval and confinement results, before changing the release state.
+- **Assumed — implementation baseline.** Use the integrated D: source for follow-on work after reviewing differences against the newer Git checkout. Keep the working production instance in service until a candidate is verified. Existing World acceptance results are historical and do not certify the revised brief.
+
+Plan.md contains the proposed task runner and acceptance checks.

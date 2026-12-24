@@ -1,0 +1,110 @@
+{
+  "observedAt": "2026-12-23T19:39:07.757Z",
+  "provider": "Controlled HTTP/SSE fixture",
+  "checks": [
+    "Unauthenticated task read rejected",
+    "Goose execution rejected",
+    "25% comes from queue preflight",
+    "Assistant walks toward Black House during assigned task",
+    "50% comes from streamed output",
+    "Result and 75% recorded from actual completed stream",
+    "Concurrent world rendering and verified task execution sampled",
+    "100% requires operator review",
+    "Verified task result shared with Command Center",
+    "SQLite run, result, review and conversation agree",
+    "Duplicate review denied",
+    "No browser console or page errors"
+  ],
+  "errors": [],
+  "task": {
+    "id": "d8280f91-59eb-402e-ad2f-ca5134c9ed63",
+    "agentId": "local-assistant",
+    "agentName": "Local assistant",
+    "model": "fixture-task-model",
+    "text": "Calculate 17 + 25. Return only the number.",
+    "runId": "6d5438f1-f884-4f92-94d1-1fe171507a55",
+    "created": "2026-12-23T19:38:56.441Z",
+    "mode": "manual",
+    "status": "COMPLETED",
+    "progress": 100,
+    "result": "42",
+    "evidence": [
+      "Loaded model and queue preflight accepted",
+      "Adapter emitted nonempty response output",
+      "Stream completed; response saved to project history",
+      "Operator reviewed and accepted result"
+    ],
+    "blocker": null,
+    "reviewedAt": "2026-12-23T19:39:07.672Z",
+    "elapsedMs": 11231,
+    "checkpointId": "53b33af5-6c67-434b-ab51-d3eb4933571b"
+  },
+  "renderState": {
+    "x": 4,
+    "y": 1.4,
+    "z": 3,
+    "screenX": 0.5189558209724923,
+    "screenY": 0.5299000500306046
+  },
+  "resourceMeasurement": {
+    "sampleMs": 11066.6003,
+    "renderer": "ANGLE (AMD, AMD Radeon RX 9060 XT (0x00007590) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 664,
+    "fps": 60.000359821434955,
+    "hostCpuPercent": 11.79491793568317,
+    "hostRam": {
+      "totalBytes": 17109446656,
+      "usedStartBytes": 15158685696,
+      "usedEndBytes": 15144087552
+    },
+    "telemetry": {
+      "timestamp": "2026-12-23T19:39:07.459Z",
+      "source": "Node.js OS/process APIs",
+      "host": {
+        "totalMemory": 17109446656,
+        "freeMemory": 1965359104,
+        "logicalCpus": 12,
+        "uptime": 60757.109
+      },
+      "process": {
+        "pid": 18864,
+        "rss": 172957696,
+        "cpuMicroseconds": {
+          "user": 1546000,
+          "system": 343000
+        },
+        "uptime": 13.9741285
+      },
+      "queue": {
+        "waiting": 0
+      },
+      "gpu": {
+        "available": true,
+        "source": "Windows WDDM performance counters via CIM; raw per-adapter memory and per-engine process samples",
+        "timestamp": "2026-12-23T19:38:57.203Z",
+        "memory": [
+          {
+            "Name": "luid_0x00000000_0x0000C04B_phys_0",
+            "DedicatedUsage": 0,
+            "SharedUsage": 8192
+          },
+          {
+            "Name": "luid_0x00000000_0x0000A373_phys_0",
+            "DedicatedUsage": 10903498752,
+            "SharedUsage": 1182638080
+          }
+        ],
+        "engines": [
+          {
+            "Name": "pid_21128_luid_0x00000000_0x0000A373_phys_0_eng_0_engtype_3D",
+            "UtilizationPercentage": 3
+          }
+        ]
+      }
+    },
+    "gpuResources": {
+      "geometries": 18,
+      "textures": 4
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "observedAt": "2026-12-23T19:41:03.614Z",
+  "headed": true,
+  "minimized": true,
+  "realBackground": true,
+  "backgroundVerified": false,
+  "checks": [
+    "World rendering continues after foreground return",
+    "Actual backend interruption marks roster offline, preserves draft, and disables send",
+    "Same browser tab reconnects to restarted server and refreshes session without inference",
+    "Deliberate WebGL failure leaves core Command Center available"
+  ],
+  "unexpectedErrors": [],
+  "expectedOfflineConsole": [
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+  ],
+  "expectedGraphicsConsole": [
+    "THREE.WebGLRenderer: THREE.WebGLRenderer: Error creating WebGL context."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "observedAt": "2026-12-23T19:41:39.787Z",
+  "status": "VERIFIED_CONTROLLED_FIXTURE",
+  "method": "Test-only visibility getter override, actual app frame counter; real background tab acceptance remains unverified",
+  "before": 11,
+  "hidden": 11,
+  "after": 22,
+  "errors": []
+}
