@@ -20,7 +20,7 @@ export class Store {
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
  `);
     const version = Number((this.db.prepare('PRAGMA user_version').get() as any).user_version);
-    if (version > 3) throw new Error('Database belongs to a newer application version');
+    if (version > 4) throw new Error('Database belongs to a newer application version');
     if (version < 1) this.db.exec('PRAGMA user_version=1');
     for (const migration of [...migrations].sort((a, b) => a.version - b.version)) {
       if (version < migration.version) {

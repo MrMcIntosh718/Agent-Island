@@ -256,6 +256,6 @@ describe('persistent project workflows', () => {
     contexts.push(reopened);
     expect(reopened.store.get('SELECT content FROM messages')?.content).toBe('persistent fixture');
     expect(reopened.store.all('SELECT * FROM evidence').length).toBeGreaterThan(0);
-    expect(reopened.store.get('PRAGMA user_version')?.user_version).toBe(3);
+    expect(reopened.store.get('PRAGMA user_version')?.user_version).toBe(4);
   });
 });

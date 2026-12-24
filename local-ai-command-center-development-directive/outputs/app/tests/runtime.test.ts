@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  GpuGate,
   RuntimeController,
   boundSnapshot,
   tierForTotalMemory,
@@ -55,5 +56,30 @@ describe('runtime tiers', () => {
     expect(runtime.tier.maxWorkers).toBeGreaterThanOrEqual(1);
     expect(runtime.tier.maxWorkers).toBeLessThanOrEqual(4);
     expect(runtime.tier.maxSnapshotBytes).toBeLessThanOrEqual(32768);
+  });
+
+  it('prioritizes interactive GPU work and blocks new heavy work during Genie holds', async () => {
+    const gate = new GpuGate();
+    const events: string[] = [];
+    let finishHeavy!: () => void;
+    const started = new Promise<void>((resolve) => {
+      void gate.run('heavy', async () => {
+        events.push('heavy-start');
+        resolve();
+        await new Promise<void>((done) => { finishHeavy = done; });
+      });
+    });
+    await started;
+    const holdReady = gate.acquireHold();
+    const heavyWaiter = gate.run('heavy', async () => { events.push('queued-heavy'); });
+    const interactiveWaiter = gate.run('interactive', async () => { events.push('interactive'); });
+    finishHeavy();
+    const holdId = await holdReady;
+    await interactiveWaiter;
+    expect(events).toEqual(['heavy-start', 'interactive']);
+    expect(gate.heartbeat(holdId)).toBe(true);
+    expect(gate.release(holdId)).toBe(true);
+    await heavyWaiter;
+    expect(events).toEqual(['heavy-start', 'interactive', 'queued-heavy']);
   });
 });

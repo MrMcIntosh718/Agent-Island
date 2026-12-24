@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { randomUUID } from 'node:crypto';
 
 export type RuntimeTierName = '16gb-tier' | '32gb-tier';
 
@@ -13,6 +14,7 @@ export interface RuntimeTier {
 
 export interface RuntimeContext {
   contextLength: number;
+  reportedContextLength: number | null;
   source: 'loaded_context_length' | 'metadata' | 'v1' | 'default';
   modelId: string | null;
   probedAt: number;
@@ -78,6 +80,138 @@ export class JobSemaphore {
   }
 }
 
+type GpuJobKind = 'interactive' | 'heavy';
+interface GpuWaiter {
+  kind: GpuJobKind;
+  start: () => void;
+}
+
+export class GpuGate {
+  private activeKind: GpuJobKind | null = null;
+  private queue: GpuWaiter[] = [];
+  private holds = new Map<string, number>();
+  private holdTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private holdWaiters: Array<() => void> = [];
+  private readonly holdTtlMs = 30000;
+
+  private scheduleExpiry(id: string) {
+    const previous = this.holdTimers.get(id);
+    if (previous) clearTimeout(previous);
+    const timer = setTimeout(() => {
+      if ((this.holds.get(id) ?? 0) <= Date.now()) {
+        this.holds.delete(id);
+        this.holdTimers.delete(id);
+        this.pump();
+      }
+    }, this.holdTtlMs + 5);
+    timer.unref?.();
+    this.holdTimers.set(id, timer);
+  }
+
+  private cleanupHolds() {
+    const now = Date.now();
+    for (const [id, expires] of this.holds) {
+      if (expires <= now) {
+        this.holds.delete(id);
+        const timer = this.holdTimers.get(id);
+        if (timer) clearTimeout(timer);
+        this.holdTimers.delete(id);
+      }
+    }
+    if (!this.holds.size) this.pump();
+  }
+
+  private pump() {
+    this.cleanupHoldsNoPump();
+    if (this.activeKind) return;
+    const interactiveIndex = this.queue.findIndex((entry) => entry.kind === 'interactive');
+    const heavyIndex = this.queue.findIndex((entry) => entry.kind === 'heavy');
+    const selectedIndex = interactiveIndex >= 0 ? interactiveIndex : this.holds.size ? -1 : heavyIndex;
+    if (selectedIndex < 0) return;
+    const [next] = this.queue.splice(selectedIndex, 1);
+    this.activeKind = next.kind;
+    next.start();
+  }
+
+  private cleanupHoldsNoPump() {
+    const now = Date.now();
+    for (const [id, expires] of this.holds) {
+      if (expires <= now) {
+        this.holds.delete(id);
+        const timer = this.holdTimers.get(id);
+        if (timer) clearTimeout(timer);
+        this.holdTimers.delete(id);
+      }
+    }
+  }
+
+  async run<T>(kind: GpuJobKind, job: () => Promise<T>): Promise<T> {
+    await new Promise<void>((resolve) => {
+      this.queue.push({
+        kind,
+        start: () => {
+          this.activeKind = kind;
+          resolve();
+        },
+      });
+      this.pump();
+    });
+    try {
+      return await job();
+    } finally {
+      this.activeKind = null;
+      const waiters = this.holdWaiters.splice(0);
+      if (kind === 'heavy') waiters.forEach((resolve) => resolve());
+      this.pump();
+    }
+  }
+
+  async acquireHold() {
+    this.cleanupHolds();
+    const id = randomUUID();
+    this.holds.set(id, Date.now() + this.holdTtlMs);
+    this.scheduleExpiry(id);
+    if (this.activeKind === 'heavy') {
+      await new Promise<void>((resolve) => this.holdWaiters.push(resolve));
+    }
+    return id;
+  }
+
+  releaseAllHolds() {
+    this.holds.clear();
+    for (const timer of this.holdTimers.values()) clearTimeout(timer);
+    this.holdTimers.clear();
+    this.pump();
+  }
+
+  heartbeat(id: string) {
+    this.cleanupHolds();
+    if (!this.holds.has(id)) return false;
+    this.holds.set(id, Date.now() + this.holdTtlMs);
+    this.scheduleExpiry(id);
+    return true;
+  }
+
+  release(id: string) {
+    const removed = this.holds.delete(id);
+    const timer = this.holdTimers.get(id);
+    if (timer) clearTimeout(timer);
+    this.holdTimers.delete(id);
+    this.pump();
+    return removed;
+  }
+
+  status() {
+    this.cleanupHolds();
+    return {
+      active: this.activeKind,
+      waitingInteractive: this.queue.filter((entry) => entry.kind === 'interactive').length,
+      waitingHeavy: this.queue.filter((entry) => entry.kind === 'heavy').length,
+      genieHolds: this.holds.size,
+    };
+  }
+}
+
 export function boundSnapshot(
   content: string,
   tier: RuntimeTier,
@@ -104,6 +238,7 @@ export class RuntimeController {
   readonly tier: RuntimeTier;
   readonly semaphore: JobSemaphore;
   readonly interactiveSemaphore: JobSemaphore;
+  readonly gpuGate = new GpuGate();
   private cached: RuntimeContext | null = null;
   private readonly ttlMs = 15000;
   private readonly probeTimeoutMs = 1800;
@@ -125,6 +260,7 @@ export class RuntimeController {
     if (!force && this.cached && Date.now() - this.cached.probedAt < this.ttlMs) return this.cached;
     let contextLength: number | null = null;
     let source: RuntimeContext['source'] = 'default';
+    let reportedContextLength: number | null = null;
     let modelId: string | null = null;
     try {
       const r = await fetch(V0_URL, {
@@ -140,11 +276,13 @@ export class RuntimeController {
           const candidate = active?.loaded_context_length;
           if (typeof candidate === 'number' && candidate > 0) {
             contextLength = candidate;
+            reportedContextLength = candidate;
             source = 'loaded_context_length';
           }
           const metadataContext = active?.context_length ?? active?.max_context_length;
           if (!contextLength && typeof metadataContext === 'number' && metadataContext > 0) {
             contextLength = metadataContext;
+            reportedContextLength = metadataContext;
             source = 'metadata';
           }
           if (typeof active?.id === 'string') modelId = active.id;
@@ -164,6 +302,12 @@ export class RuntimeController {
           const active = data.data?.find((m) => m.loaded === true || m.state === 'loaded');
           if (typeof active?.id === 'string') modelId = active.id;
           source = 'v1';
+          const metadataContext = active?.context_length ?? active?.max_context_length;
+          if (typeof metadataContext === 'number' && metadataContext > 0) {
+            contextLength = metadataContext;
+            reportedContextLength = metadataContext;
+            source = 'metadata';
+          }
         }
       } catch {
         // Safe default below.
@@ -178,6 +322,7 @@ export class RuntimeController {
     const outputTokens = Math.floor(contextLength * this.tier.contextRatio.output);
     const result: RuntimeContext = {
       contextLength,
+      reportedContextLength,
       source,
       modelId,
       probedAt: Date.now(),
@@ -205,8 +350,29 @@ export class RuntimeController {
         active: this.interactiveSemaphore.activeCount,
         waiting: this.interactiveSemaphore.waitingCount,
       },
+      gpu: this.gpuGate.status(),
       context: this.cached,
     };
+  }
+
+  async runInteractive<T>(job: () => Promise<T>) {
+    return this.interactiveSemaphore.run(() => this.gpuGate.run('interactive', job));
+  }
+
+  async runHeavy<T>(job: () => Promise<T>) {
+    return this.semaphore.run(() => this.gpuGate.run('heavy', job));
+  }
+
+  runGpuHeavy<T>(job: () => Promise<T>) {
+    return this.gpuGate.run('heavy', job);
+  }
+
+  acquireGenieHold() {
+    return this.gpuGate.acquireHold();
+  }
+
+  releaseGenieHold(id: string) {
+    return this.gpuGate.release(id);
   }
 
   onContextOverflow(error: unknown) {
