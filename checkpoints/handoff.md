@@ -162,3 +162,13 @@ Phase 1 documentation updated. Implementation and builds are pending. See Plan.m
 - **Tested now.** The production database reported user_version 6 while lacking `world_tasks`. An additive v7 migration recreates the missing table and index. Existing project data was retained, with one project still present after startup.
 - **Tested now.** Regression suite passes 59/59, production build passes, and the actual production server booted on 4317. `/api/session` and authenticated `/api/state` returned successfully. Test server was stopped after verification.
 - **Tested now.** The Desktop shortcut is named `Local AI Command Center.lnk` and points to the canonical Downloads checkout's `launch-local.ps1`. The source shortcut-creation script and user guide use the same name.
+
+### World sandbox verification
+- Running on 127.0.0.1:4317 with the approved fresh Island Sandbox project. SQLite integrity passed.
+- Preserved corrupt original data in app/.data-preserved and excluded it and sandbox-workspace from Git. Old chats remain offline.
+- App.tsx now keeps chat current during activity failures and retries activity after 30 seconds. Verified with a blocked activity request.
+- Build, type-check and 63 tests passed. Browser verified movement, avatar click and Gemma reply 83. Independent run returned 43.
+- Unauthenticated chat returned 401 and Goose returned 403. No security changes.
+- Start with the Local AI Command Center shortcut. Select Island Sandbox, World, Local assistant and the loaded Gemma model. Leave Reduced motion off for roaming.
+- No sandbox blockers. Recover old data separately if needed.
+- World now includes Let them talk, Stop, simulated weather and feelings, avatar profiles, pinned notes and Continue. Build and 67 tests passed. An isolated Qwen browser run verified six alternating replies, Stop and reload. Scout remains on Gemma. Load gemma-4-26b-a4b-it in LM Studio and choose it for Local assistant to share one model.

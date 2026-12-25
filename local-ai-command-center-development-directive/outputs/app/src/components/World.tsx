@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { palace, gardens, waterfront } from '../world/estate';
+import { lagoon } from '../world/lagoon';
 import { route, type Point } from '../world/navigation';
 import islandMap from '../world/island-map.json';
 import summonSound from '../world/summon.wav?url';
@@ -27,6 +29,13 @@ const radius = 22;
 const land = (x: number, z: number) => Math.hypot(x / 1.12, z);
 const baseObstacles = [
   { ...headquarters, r: 4.2 },
+  { x: -5.4, z: 5.9, r: 1.6 },
+  { x: 15, z: .3, r: 1.6 },
+  { x: -16, z: -3, r: 1.6 },
+  ...[-1, 1].flatMap(side => [
+    { x: headquarters.x + side * 6, z: headquarters.z - 3.5, r: 3.1 },
+    { x: headquarters.x + side * 3.9, z: headquarters.z + 1, r: 2.1 },
+  ]),
   { x: -8, z: -15, r: 4 },
   { x: 6, z: -16, r: 4 },
 ];
@@ -115,17 +124,17 @@ export function World({
     controls.enablePan = true;
     let interiorShown = false;
     reset.current = () => {
-      camera.position.set(37, 37, 43);
+      camera.position.set(26, 34, 59);
       camera.zoom = 1;
       camera.updateProjectionMatrix();
-      controls.target.set(0, 0, 0);
+      controls.target.set(0, 3.9, 0);
       controls.update();
     };
     reset.current();
-    const hemisphere = new THREE.HemisphereLight('#fff4ce', '#368e91', 2.4);
+    const hemisphere = new THREE.HemisphereLight('#fff4ce', '#a48078', 2.4);
     scene.add(hemisphere);
     const sun = new THREE.DirectionalLight('#fff0c8', 3);
-    sun.position.set(-25, 45, 20);
+    sun.position.set(-36, 32, 5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, far: 100 });
@@ -134,12 +143,12 @@ export function World({
 
     const material = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
     const sand = material('#efd09a'),
-      grass = material('#65a65a'),
-      rock = material('#537562');
+      grass = material('#658334'),
+      rock = material('#495837');
     const gold = material('#e8b658'),
       black = material('#202b35'),
       wood = material('#94603e');
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), material('#139cba'));
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), lagoon());
     sea.rotation.x = -Math.PI / 2;
     sea.position.y = -0.55;
     scene.add(sea);
@@ -163,6 +172,18 @@ export function World({
     }
     const disk = new THREE.CylinderGeometry(1, 1, 1, 96);
     mesh(disk, sand, 0, -0.35, 0, 25, 0.65, 22.5);
+    // Mottled turf and a ragged sand margin anchored to the terrain.
+    grass.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+        #include <color_fragment>
+        vec2 p = (vec4(-vViewPosition,0.) * viewMatrix).xz + cameraPosition.xz;
+        float grain=fract(sin(dot(floor(p*15.),vec2(17.27,75.63)))*4281.52);
+        float patchiness=sin(p.x*1.7+sin(p.y))*sin(p.y*1.35)+.46*sin(p.x*4.+p.y*3.);
+        float edge=length(p/vec2(1.10,1.))+.37*patchiness+.23*grain;
+        diffuseColor.rgb *= .79+.23*grain+.13*patchiness;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.64,.35),smoothstep(18.3,19.82,edge));
+      `);
+    };
     mesh(disk, grass, 0, -0.08, 0, 21.8, 0.25, 19.8);
     const box = new THREE.BoxGeometry(1, 1, 1);
     const cone = new THREE.ConeGeometry(1, 1, 5);
@@ -219,6 +240,7 @@ export function World({
     }
     for (const x of [-2.6, -1.3, 1.3, 2.6]) shellMesh(box, gold, x, 1.5, -2.9, 0.22, 2.8, 0.23);
     shellMesh(box, wood, 0, 0.2, -2.4, 2, 0.4, 1.3);
+    palace(shell);
     const windows = material('#365d72');
     windows.emissive.set('#ffba64');
     const skyDay = new THREE.Color('#75cad7');
@@ -227,13 +249,14 @@ export function World({
     moon.position.set(25, 35, -20);
     const sunDisk = new THREE.Mesh(
       new THREE.SphereGeometry(1, 24, 16),
-      new THREE.MeshBasicMaterial({ color: '#ffdc83', depthTest: false, depthWrite: false, toneMapped: false }),
+      new THREE.MeshBasicMaterial({ color: '#fffbdf', depthTest: false, depthWrite: false, toneMapped: false }),
     );
     const moonDisk = new THREE.Mesh(
       new THREE.SphereGeometry(1, 24, 16),
       new THREE.MeshBasicMaterial({ color: '#e2edff', depthTest: false, depthWrite: false, toneMapped: false }),
     );
     // Keep the celestial bodies in the sky framing as the diorama camera moves.
+    sunDisk.material.fog = moonDisk.material.fog = false;
     sunDisk.renderOrder = moonDisk.renderOrder = 100;
     scene.add(moon, sunDisk, moonDisk);
     const skyPosition = new THREE.Vector3();
@@ -260,11 +283,11 @@ export function World({
     // Shared meeting area and operations display, with unoccupied office space.
 
     roomMesh(glass, 0, 1.3, -8.75, 2, 0.65, 0.12);
-    const cottage = material('#f5dbc4'),
-      roof = material('#b75a42');
+    const cottage = material('#2c3036'),
+      roof = material('#25272a');
     const cottages = islandMap.cottages.map(({ id, x, z }) => {
       const body = mesh(box, cottage, x, 1, z, 3.6, 2, 3.4);
-      mesh(new THREE.ConeGeometry(1, 1, 4), roof, x, 2.7, z, 2.8, 1.5, 2.8).rotation.y =
+      mesh(new THREE.ConeGeometry(1, 1, 4), roof, x, 2.45, z, 2.68, .76, 2.68).rotation.y =
         Math.PI / 4;
       mesh(box, wood, x, 0.65, z + 1.75, 0.7, 1.3, 0.1);
       obstacles.push({ x, z, r: 2.5 });
@@ -288,8 +311,8 @@ export function World({
         return item;
       }
       harborMesh(box, wood, 16, 0.02, 13, 3, 0.45, 8);
-      const boatPaint = material('#e8a247'),
-        canopy = material('#b74741'),
+      const boatPaint = material('#252732'),
+        canopy = material('#383843'),
         boatWhite = material('#f6e7c8');
       for (const [x, z] of [
         [20, 16],
@@ -331,6 +354,7 @@ export function World({
         batch.computeBoundingSphere();
         district.add(batch);
       }
+      waterfront(district);
       return district;
     }
     let harbor: THREE.Group | null = options.current.harbor ? loadHarbor() : null;
@@ -339,6 +363,7 @@ export function World({
       const materials = new Set<THREE.Material>();
       district.traverse((object) => {
         if (object instanceof THREE.Mesh) {
+          if (object instanceof THREE.InstancedMesh) object.dispose();
           if (object.geometry !== box) object.geometry.dispose();
           const mat = object.material as THREE.Material;
           if (mat !== wood && mat !== gold) materials.add(mat);
@@ -350,6 +375,7 @@ export function World({
     const harborObstacles = [
       { x: -5, z: 9, r: 1.5 },
       { x: 5, z: 9, r: 1.5 },
+      { x: 10.5, z: 13, r: 2.1 },
     ];
     const canWalk = (x: number, z: number) =>
       walkable(x, z, options.current.harbor ? [...obstacles, ...harborObstacles] : obstacles);
@@ -405,6 +431,7 @@ export function World({
     });
     trunks.castShadow = leaves.castShadow = true;
     scene.add(trunks, leaves);
+    gardens(scene, palms, islandMap.cottages);
     const player = new THREE.Object3D();
     player.position.set(0, 1.15, 10);
     const agent = new THREE.Object3D();
@@ -492,6 +519,7 @@ export function World({
       status: string | undefined, walking: boolean, time: number,
     ) {
       avatar.group.position.set(position.x, 0.09, position.z);
+      avatar.group.children[1].scale.setScalar(status === 'SPEAKING' ? 2.4 : 1);
       avatar.indicator.color.set(statusColor[status ?? ''] ?? '#697483');
       const stride = walking ? Math.sin(time * 0.012) * 0.55 : 0;
       avatar.sprite.material.map!.offset.x = (walking ? Math.floor(time / 160) % 3 : Math.floor(time / 900) % 3) / 3;
@@ -579,6 +607,10 @@ export function World({
       const other = extras.find(
         (item) => ray.intersectObject(item.avatar.group, true).length,
       );
+      if (other && !other.identity && other.location.id === 'research-slot') {
+        selectAgent.current?.('research-slot');
+        return;
+      }
       if (other?.identity) {
         selectAgent.current?.(other.identity);
         return;
@@ -587,6 +619,7 @@ export function World({
         const deskHit = workstations.find((item) => ray.intersectObject(item.table).length);
         if (deskHit) {
           const occupant = roster.current.find((a) => a.locationId === deskHit.location.id);
+          if (!occupant && deskHit.location.id === 'research-slot') selectAgent.current?.('research-slot');
           if (occupant) {
             selectAgent.current?.(occupant.id);
             return;
@@ -632,7 +665,7 @@ export function World({
       } else transition = { from: cameraSnapshot(), to, start: performance.now() };
     };
     reset.current = () =>
-      moveCamera({ x: 37, y: 37, z: 43, targetX: 0, targetY: 0, targetZ: 0, zoom: 1 });
+      moveCamera({ x: 26, y: 34, z: 59, targetX: 0, targetY: 3.9, targetZ: 0, zoom: 1 });
     focusBuilding.current = () => {
       if (interiorShown || (transition?.to.zoom ?? 0) > 1.8) {
         reset.current();
@@ -665,7 +698,7 @@ export function World({
         h = host.clientHeight;
       if (!w || !h) return;
       const aspect = w / h,
-        size = Math.max(25, 28 / aspect);
+        size = Math.max(15.6, 24.3 / aspect);
       Object.assign(camera, {
         left: -size * aspect,
         right: size * aspect,
@@ -695,7 +728,10 @@ export function World({
       if (!cameraRestored && readyOptions.current) {
         cameraRestored = true;
         const saved = prefs.camera;
-        if (saved) {
+        const oldDefault = saved && saved.zoom === 1 && saved.targetX === 0 &&
+          saved.targetY === 0 && saved.targetZ === 0 &&
+          Math.hypot(saved.x - 37, saved.y - 37, saved.z - 43) < .001;
+        if (saved && !oldDefault) {
           camera.position.set(saved.x, saved.y, saved.z);
           controls.target.set(saved.targetX, saved.targetY, saved.targetZ);
           camera.zoom = saved.zoom;
@@ -747,6 +783,8 @@ export function World({
       const hour = localTime.getHours() + localTime.getMinutes() / 60;
       const daylight = prefs.dayCycle ? Math.max(0, Math.sin((hour - 6) * Math.PI / 12)) : 1;
       (scene.background as THREE.Color).copy(skyNight).lerp(skyDay, daylight);
+      sea.material.uniforms.day.value = daylight;
+      if (!prefs.reducedMotion) sea.material.uniforms.time.value = now * .001;
       sun.intensity = daylight * 3;
       moon.intensity = (1 - daylight) * 0.55;
       hemisphere.intensity = 0.45 + 1.95 * daylight;
@@ -959,9 +997,9 @@ export function World({
       sunDisk.visible = celestial === sunDisk;
       moonDisk.visible = celestial === moonDisk;
       camera.updateMatrixWorld();
-      skyPosition.set(celestial === sunDisk ? 0.68 : -0.68, 0.67 + daylight * 0.1, 0.85);
+      skyPosition.set(celestial === sunDisk ? -0.76 : -0.68, 0.65 + daylight * 0.06, 0.85);
       celestial.position.copy(skyPosition.unproject(camera));
-      celestial.scale.setScalar((camera.top - camera.bottom) / camera.zoom * 0.035);
+      celestial.scale.setScalar((camera.top - camera.bottom) / camera.zoom * 0.021);
       renderer.render(scene, camera);
       frames++;
       totalFrames++;
@@ -1095,6 +1133,7 @@ export function World({
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
+          if (object instanceof THREE.InstancedMesh) object.dispose();
           (object.material as THREE.Material).dispose();
         }
       });
@@ -1107,14 +1146,14 @@ export function World({
   }, []);
   return (
     <div
-      style={{ height: '100%', minHeight: 360, display: 'flex', flexDirection: 'column', gap: 8 }}
+      style={{ height: 'auto', alignSelf: 'start', minHeight: 360, display: 'flex', flexDirection: 'column', gap: 8 }}
     >
       <div
         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
       >
         <div>
           <strong>Agent Island</strong>
-          <div style={{ fontSize: 11 }}>Explore the coastal village</div>
+          <div style={{ fontSize: 11 }}>Click an avatar to chat</div>
         </div>
         <div className="island-camera-actions">
           <button type="button" onClick={() => summon.current()} aria-keyshortcuts="Alt+J">
@@ -1146,8 +1185,8 @@ export function World({
         tabIndex={0}
         aria-label="Island scene, click an agent to chat"
         style={{
-          flex: 1,
-          minHeight: 280,
+          flex: 'none',
+          width: '100%', minHeight: 285, maxHeight: 'max(440px, 70vh)', aspectRatio: '1.52',
           overflow: 'hidden',
           borderRadius: 12,
           background: '#75cad7',

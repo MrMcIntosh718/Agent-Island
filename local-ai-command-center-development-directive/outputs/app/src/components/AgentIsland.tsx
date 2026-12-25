@@ -12,9 +12,12 @@ import { WorldTasks } from './WorldTasks';
 import { RichResponse } from './RichResponse';
 import { World } from './World';
 import { WorldBoundary } from './WorldBoundary';
+import { IslandTalk, AgentMemory } from './IslandTalk';
+import { activeTalk, type IslandLife } from '../../shared/island-life';
 import { WorldSound } from './WorldSound';
 
 type Props = {
+  life?: IslandLife;
   project: string;
   tasks: WorldTask[];
   request: (url: string, body?: unknown) => Promise<any>;
@@ -28,13 +31,14 @@ type Props = {
   onSent: () => Promise<void>;
 };
 export function AgentIsland({
+  life,
   project,
   tasks,
   request,
   messages,
   drafts,
   runs,
-  model,
+  model: conversationModel,
   onModel,
   onModels,
   onModelError,
@@ -45,9 +49,42 @@ export function AgentIsland({
   const [preferencesReady, setPreferencesReady] = useState(!project);
   const preferenceRef = useRef(preferences);
   const preferenceQueue = useRef(Promise.resolve());
-  const [selected, setSelected] = useState<WorldAgent['id'] | null>(null);
-  const [input, setInput] = useState('');
+  const [selected, setSelected] = useState<WorldAgent['id'] | null>('local-assistant');
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const input = inputs[selected ?? ''] ?? '';
+  function setInput(value: string) {
+    if (selected) setInputs(previous => ({ ...previous, [selected]: value }));
+  }
+  const history = useRef<HTMLDivElement>(null);
+  const setup = useRef<HTMLDetailsElement>(null);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const modelKey = 'island.localModel.' + project;
+  const [localModel, setLocalModel] = useState(() => localStorage.getItem(modelKey) ?? conversationModel);
+  const [talkOpen,setTalkOpen]=useState(false);
+  const talking=activeTalk(life?.talk);
+  const actor=life?.entities.find(e=>e.id===selected);
+  function chooseModel(next:string) {
+    setLocalModel(next);
+    localStorage.setItem(modelKey, next);
+    onModel(next);
+  }
+  function selectAgent(id: string) {
+    setTalkOpen(false);
+    if (id === 'research-slot') {
+      if (setup.current) {
+        setup.current.open = true;
+        setup.current.scrollIntoView({ block: 'nearest' });
+        setup.current.querySelector('input')?.focus();
+      } else setError('Select a project to add an assistant.');
+      return;
+    }
+    setSelected(id);
+    setError('');
+    setTaskText('');
+    requestAnimationFrame(() => composer.current?.focus());
+  }
   const [taskText, setTaskText] = useState('');
+  const [assignmentStatus,setAssignmentStatus]=useState('');
   const [profileName, setProfileName] = useState('');
   const [profileModel, setProfileModel] = useState('');
   const [registering, setRegistering] = useState(false);
@@ -141,6 +178,21 @@ export function AgentIsland({
 
   const agent = roster?.agents.find((item) => item.id === selected);
   const local = roster?.agents.find((item) => item.id === 'local-assistant');
+  // Registered profiles are pinned by Fastify. Only the primary avatar is freely selectable.
+  const model = selected === 'local-assistant' && localModel
+    ? localModel : agent?.models.length === 1 ? agent.models[0] : '';
+  const primaryModel=localModel || (local?.models.length===1 ? local.models[0] : '');
+  const partner=roster?.agents.find(a=>a.id===life?.entities[1]?.id);
+  const latestRun = runs.find(run=>run.agentId===selected);
+  const latestError = actor?.lastError?.id===latestRun?.id ? actor?.lastError?.reason : '';
+  const thread = messages.filter(m => (m.agentId ?? 'local-assistant') === selected && m.role !== 'system');
+  const streams = Object.entries(drafts).filter(([id]) =>
+    runs.some(run => run.id === id && (run.agentId ?? 'local-assistant') === selected));
+  const streamLength = streams.reduce((sum, [,value]) => sum + value.length, 0);
+  useEffect(() => {
+    const el = history.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [selected, thread.length, streamLength]);
   const capacity = agentLocations.length - (roster?.agents.length ?? 2);
   async function registerProfile() {
     if (!project || !profileName.trim() || !profileModel || registering) return;
@@ -154,7 +206,8 @@ export function AgentIsland({
       });
       setRoster(await request(`world/agents?project=${encodeURIComponent(project)}`));
       setSelected(result.id);
-      onModel(profileModel);
+      if (setup.current) setup.current.open = false;
+      requestAnimationFrame(() => composer.current?.focus());
       setProfileName('');
       setProfileModel('');
     } catch (e) {
@@ -165,8 +218,8 @@ export function AgentIsland({
   }
   const submittedRun = runs.find((run) => run.id === submitted);
   const ready = !!project && !!agent?.models.includes(model) && !sending;
-  async function send() {
-    if (!ready || !input.trim()) return;
+  async function send(continuing=false) {
+    if (!ready || (!continuing && !input.trim())) return;
     setSending(true);
     setError('');
     try {
@@ -174,9 +227,9 @@ export function AgentIsland({
         projectId: project,
         agentId: selected,
         model,
-        text: input.trim(),
+        text: continuing ? 'Continue your previous answer from where it ended, without repeating earlier text. Finish the remaining points in plain Markdown.' : input.trim(),
       });
-      setInput('');
+      if (!continuing) setInput('');
       setSubmitted(result.runId);
       await onSent();
     } catch (e) {
@@ -209,7 +262,7 @@ export function AgentIsland({
     .map((task) => task.agentId);
   const visualStatuses = Object.fromEntries((roster?.agents ?? []).map((agent) => {
     const waiting = tasks.some((task) => task.agentId === agent.id && task.status === 'WAITING_FOR_APPROVAL');
-    const speaking = runs.some((run) => (run.agentId ?? 'local-assistant') === agent.id && !!drafts[run.id]);
+    const speaking = (life?.talk?.phase==='speaking' && life.talk.speaker===agent.id) || runs.some((run) => (run.agentId ?? 'local-assistant') === agent.id && !!drafts[run.id]);
     return [agent.id, speaking ? 'SPEAKING' : waiting ? 'WAITING_FOR_APPROVAL' : agent.status];
   }));
   const taskActive = workingAgents.includes('local-assistant');
@@ -226,7 +279,7 @@ export function AgentIsland({
           preferences={preferences}
           preferencesReady={preferencesReady}
           onCamera={(camera: CameraPreference) => void savePreferences({ camera })}
-          onAgentSelect={setSelected}
+          onAgentSelect={selectAgent}
         />
       </WorldBoundary>
       <aside className="island-roster" aria-label="Agent roster">
@@ -311,22 +364,42 @@ export function AgentIsland({
             type="button"
             className={`island-agent ${['LOCKED', 'OFFLINE', 'BLOCKED'].includes(item.status) ? 'unavailable' : ''}`}
             aria-pressed={selected === item.id}
-            onClick={() => setSelected(item.id)}
+            onClick={() => selectAgent(item.id)}
           >
             <strong>{item.name}</strong>
-            <span>{item.status}</span>
-            <small>{item.reason}</small>
+            <span>{talking && life?.entities.some(e=>e.id===item.id) ? (life.talk?.phase==='speaking' && life.talk.speaker===item.id ? 'SPEAKING' : 'LISTENING') : item.status}</span>
+            <small>{talking && life?.entities.some(e=>e.id===item.id) ? 'In discussion' : item.reason}</small>
             <small>
               {item.home} · {item.office}
             </small>
           </button>
         ))}
         {project && roster && (
-          <details className="island-preferences">
-            <summary>Register model-backed assistant</summary>
+          <details className="island-preferences island-setup" ref={setup}>
+            <summary>{capacity > 0 ? '+ Add second avatar' : 'Avatar assignments'}</summary>
             <div>
               {capacity <= 0 ? (
-                <small>Office capacity reached. All homes and workstations are assigned.</small>
+                <form onSubmit={async event=>{
+                  event.preventDefault();
+                  if(!partner||!profileModel||registering)return;
+                  setRegistering(true);
+                  try{
+                    await request('world/agents/model',{projectId:project,agentId:partner.id,model:profileModel});
+                    setRoster(await request('world/agents?project='+encodeURIComponent(project)));
+                    setAssignmentStatus('Assignment saved');
+                    setProfileModel('');
+                  }catch(e){setAssignmentStatus(String(e));}
+                  finally{setRegistering(false);}
+                }}>
+                  <label>{partner?.name ?? 'Partner'} model
+                    <select aria-label="Partner model" value={profileModel} onChange={event=>{setProfileModel(event.target.value);setAssignmentStatus('');}}>
+                      <option value="">{partner?.models[0]??'Choose a loaded model'}</option>
+                      {local?.models.filter(id=>id!==partner?.models[0]).map(id=><option key={id}>{id}</option>)}
+                    </select>
+                  </label>
+                  <button type="submit" disabled={!profileModel||!partner||registering||talking}>Save assignment</button>
+                  <small role="status">{assignmentStatus}</small>
+                </form>
               ) : (
                 <form
                   onSubmit={(event) => {
@@ -357,7 +430,8 @@ export function AgentIsland({
                     </select>
                   </label>
                   <small>
-                    Uses the existing local model queue and the available home and office.
+                    {local?.models.length === 1 && 'Only one model is loaded. Load another in LM Studio first to use a different one. '}
+                    You can change the model under Avatar assignments. Replies run one at a time.
                   </small>
                   <button
                     type="submit"
@@ -372,10 +446,24 @@ export function AgentIsland({
         )}
         {roster && <small>Updated {new Date(roster.observedAt).toLocaleTimeString()}</small>}
         {!selected && error && <p role="alert">{error}</p>}
-        {selected && (
+        {life && <div className="island-climate">
+          <small>Simulated · {life.weather.sky} · {life.weather.temperature}°C · Wind {life.weather.wind} km/h · Light {life.weather.light}%</small>
+        </div>}
+        {(selected || life) && (
           <section className="island-chat" aria-label="Agent chat">
+            {life && <div className="island-chat-tabs">
+              <button type="button" aria-pressed={!talkOpen} onClick={()=>{setSelected(selected??'local-assistant');setTalkOpen(false);}}>Direct chat</button>
+              <button type="button" aria-pressed={talkOpen} onClick={()=>setTalkOpen(true)}>Let them talk</button>
+            </div>}
+            {life && talkOpen ? <IslandTalk key={life.talk?.id??'new'} life={life} project={project}
+              request={request} refresh={onSent} models={local?.models??[]} model={primaryModel}
+              partnerModel={partner?.models[0]}/> : selected ? <>
+            {talking && <button className="talk-indicator" onClick={()=>setTalkOpen(true)}>
+              {life?.entities.find(e=>e.id===life.talk?.speaker)?.name} · Discussion in progress
+            </button>}
             <div className="island-chat-heading">
               <strong>{agent?.name ?? 'Agent'}</strong>
+              <small>{actor?.feeling ?? agent?.status}</small>
               <button type="button" onClick={() => setSelected(null)} aria-label="Close agent chat">
                 ×
               </button>
@@ -384,14 +472,17 @@ export function AgentIsland({
               <p>{agent?.reason ?? 'Agent unavailable'}</p>
             ) : (
               <>
-                {!project && <p>Select a project to chat.</p>}
+                {!project && <p>Select a project in the sidebar to chat.</p>}
+                {selected === 'local-assistant' && localModel && agent?.models.length && !agent.models.includes(localModel)
+                  ? <small role="status">Load {localModel} in LM Studio or select another model.</small> : null}
+                {agent && !agent.models.length && <small role="status">{actor?.assignedModel ? 'Load '+actor.assignedModel+' in LM Studio.' : agent.reason}</small>}
                 <div
-                  className="island-chat-history"
-                  aria-label="Shared conversation history"
+                  className="island-chat-history" ref={history}
+                  aria-label="Agent conversation history"
                   aria-live="polite"
                 >
-                  {messages
-                    .filter((message) => message.role !== 'system')
+                  {!thread.length && !streams.length && <small>Start a conversation with {agent?.name ?? 'your assistant'}.</small>}
+                  {thread
                     .map((message) => (
                       <article key={message.id}>
                         <b>
@@ -409,7 +500,7 @@ export function AgentIsland({
                         </div>
                       </article>
                     ))}
-                  {Object.entries(drafts).map(([id, value]) => (
+                  {streams.map(([id, value]) => (
                     <article key={id}>
                       <b>
                         {roster?.agents.find(
@@ -425,9 +516,10 @@ export function AgentIsland({
                   Loaded model
                   <select
                     value={agent?.models.includes(model) ? model : ''}
-                    onChange={(event) => onModel(event.target.value)}
+                    disabled={selected !== 'local-assistant' || !agent?.models.length}
+                    onChange={event => chooseModel(event.target.value)}
                   >
-                    <option value="">Select model</option>
+                    <option value="" disabled>Select model</option>
                     {agent?.models.map((id) => (
                       <option key={id}>{id}</option>
                     ))}
@@ -441,6 +533,13 @@ export function AgentIsland({
                 >
                   <textarea
                     aria-label="Message agent"
+                    ref={composer}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        event.preventDefault();
+                        void send();
+                      }
+                    }}
                     value={input}
                     onChange={(event) => setInput(event.target.value)}
                     maxLength={32000}
@@ -450,8 +549,16 @@ export function AgentIsland({
                     Send to agent
                   </button>
                 </form>
-                <form
-                  onSubmit={(event) => {
+                <small>Enter to send · Shift+Enter for a new line</small>
+                {latestError && <small role="alert">{latestError}</small>}
+                {thread.at(-1)?.role==='assistant' && <button type="button" className="continue-answer"
+                  disabled={!ready || latestRun?.status==='running'||latestRun?.status==='queued'}
+                  onClick={()=>void send(true)}>Continue last answer</button>}
+                <small>Recent project messages are shared across agents.</small>
+                {actor && <AgentMemory key={actor.id} actor={actor} project={project} request={request} refresh={onSent}/>}
+                <details className="island-preferences">
+                <summary>Assign a task</summary>
+                <form onSubmit={(event) => {
                     event.preventDefault();
                     void assignTask();
                   }}
@@ -470,10 +577,12 @@ export function AgentIsland({
                     Assign task
                   </button>
                 </form>
-                {submitted && <small role="status">Run: {submittedRun?.status ?? 'queued'}</small>}
+                </details>
+                {submitted && submittedRun?.agentId === selected && <small role="status">Run: {submittedRun?.status ?? 'queued'}</small>}
                 {error && <p role="alert">{error}</p>}
               </>
             )}
+            </> : <small>Choose an avatar to chat.</small>}
           </section>
         )}
         <WorldTasks tasks={tasks} project={project} request={request} refresh={onSent} />

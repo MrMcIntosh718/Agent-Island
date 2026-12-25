@@ -28,13 +28,13 @@ export async function* completion(
   model: string,
   messages: { role: string; content: string }[],
   signal: AbortSignal,
-  options: { maxTokens?: number; timeoutMs?: number } = {},
+  options: { maxTokens?: number; timeoutMs?: number; detectLength?: boolean; directReply?: boolean } = {},
 ): AsyncGenerator<string> {
   const response = await fetch(`${BASE}/chat/completions`, {
     method: 'POST',
     redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages, stream: true, temperature: 0.4, ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) }),
+    body: JSON.stringify({ model, messages, stream: true, temperature: 0.4, ...(options.directReply ? { reasoning_effort: 'none' } : {}), ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(options.timeoutMs ?? 300000)]),
   });
   if (!response.ok || !response.body) throw new Error(`LM Studio HTTP ${response.status}`);
@@ -62,7 +62,8 @@ export async function* completion(
         if (!data) continue;
         const parsed = JSON.parse(data);
         if (parsed.error) throw new Error('LM Studio reported a stream error');
-        const delta = parsed.choices?.[0]?.delta;
+        const choice = parsed.choices?.[0];
+        const delta = choice?.delta;
         if (delta?.tool_calls)
           throw new Error('Model tool requests are not executable in direct chat');
         const chunk = delta?.content;
@@ -71,6 +72,8 @@ export async function* completion(
           if (total > 512000) throw new Error('Response exceeded 512 KB');
           yield chunk;
         }
+        if (options.detectLength && choice?.finish_reason === 'length')
+          throw new Error('LM Studio reached its reply or context limit. Continue the answer or use a larger loaded context.');
       }
     }
     if (!doneSeen) throw new Error('Model stream ended before completion');

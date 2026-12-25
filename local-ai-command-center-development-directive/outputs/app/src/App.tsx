@@ -120,7 +120,7 @@ export function App() {
   const [name, setName] = useState('');
   const [root, setRoot] = useState('');
   const [theme, setTheme] = useState(localStorage.getItem('theme') ?? 'dark');
-  const [tab, setTab] = useState('conversation');
+  const [tab, setTab] = useState('world');
   const [settings, setSettings] = useState(false);
   const [releaseOpen, setReleaseOpen] = useState(false);
   const [evidence, setEvidence] = useState<any[]>([]);
@@ -158,6 +158,9 @@ export function App() {
   const refresh = async () => {
     const next = await api('state');
     setState(next);
+    if (!project && next.projects.length === 1 && tab === 'world') {
+      setProject(current => current || next.projects[0].id);
+    }
     if (project && !next.projects.some((p: any) => p.id === project)) {
       setProject('');
       localStorage.removeItem('selectedProject');
@@ -197,6 +200,8 @@ export function App() {
     let stopped = false;
     let polling = false;
     let pollError = '';
+    let retryEventsAt = 0;
+    let activityError = '';
     localStorage.setItem('selectedProject', project);
     cursor.current = 0;
     setEvents([]);
@@ -207,7 +212,12 @@ export function App() {
       try {
         const [d, e, t, c] = await Promise.all([
           api(`projects/${project}`),
-          api(`events?project=${project}&after=${cursor.current}`),
+          Date.now() < retryEventsAt ? null :
+            api(`events?project=${project}&after=${cursor.current}`).catch(error => {
+              retryEventsAt = Date.now() + 30000;
+              activityError = `Live activity unavailable. Retrying in 30 seconds. ${String(error)}`;
+              return null;
+            }),
           api('telemetry'),
           api(`projects/${project}/checklists`),
         ]);
@@ -216,6 +226,16 @@ export function App() {
         setDetail({ ...d, projectId: project });
         setTelemetry(t);
         setChecklists(c.items);
+        if (!e) {
+          setError(current => current || activityError);
+          setDrafts(previous => Object.keys(previous).length ? {} : previous);
+          return;
+        }
+        if (activityError) {
+          const resolved = activityError;
+          setError(current => current === resolved ? '' : current);
+          activityError = '';
+        }
         if (e.events.length) {
           cursor.current = e.events.at(-1).seq;
           setEvents((previous) => [...previous, ...e.events].slice(-300));
@@ -249,7 +269,7 @@ export function App() {
     };
   }, [project]);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: 'smooth' });
+    if (tab !== 'world') bottom.current?.scrollIntoView({ behavior: 'smooth' });
   }, [detail.messages.length, Object.values(drafts).join('').length]);
   async function action(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -357,7 +377,7 @@ export function App() {
   const pendingWorld = detail.projectId === project ? (detail.worldTasks ?? []).filter((task: any) => task.status === 'WAITING_FOR_APPROVAL') : [];
   const selectedApproval = detail.approvals.find((a: any) => a.id === approval);
   const active = detail.runs.filter((r: any) => ['running', 'queued'].includes(r.status));
-  const suggestions = dismissedCompletion
+  const suggestions = (dismissedCompletion
     ? []
     : target?.kind === 'command'
       ? state.commands
@@ -375,7 +395,7 @@ export function App() {
             detail: entry.kind === 'directory' ? 'Browse folder' : 'Insert file reference',
             value: referenceFor(entry.path, entry.kind === 'directory'),
           }))
-        : [];
+        : []).slice(0, 6);
   function complete(value: string) {
     if (!target) return;
     const next = insertCompletion(input, target, value);
@@ -398,7 +418,7 @@ export function App() {
     });
   }
   return (
-    <div className="shell">
+    <div className={tab === 'world' ? 'shell world-active' : 'shell'}>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-icon">
@@ -422,7 +442,7 @@ export function App() {
               className={`project-link ${project === p.id ? 'selected' : ''}`}
               onClick={() => {
                 setProject(p.id);
-                setTab('conversation');
+                if (tab !== 'world') setTab('conversation');
               }}
             >
               <Folder size={16} />
@@ -606,7 +626,7 @@ export function App() {
               </span>
             </div>
             <div className="messages">
-              {tab === 'world' ? <AgentIsland key={project} project={project} tasks={detail.projectId === project ? detail.worldTasks ?? [] : []} request={api} messages={detail.projectId === project ? detail.messages : []} drafts={detail.projectId === project ? drafts : {}} runs={detail.projectId === project ? detail.runs : []} model={model} onModel={setModel} onModels={setModels} onModelError={setModelError} onSent={load} /> : tab === 'conversation' ? (
+              {tab === 'world' ? <AgentIsland life={detail.projectId === project ? detail.island : undefined} key={project} project={project} tasks={detail.projectId === project ? detail.worldTasks ?? [] : []} request={api} messages={detail.projectId === project ? detail.messages : []} drafts={detail.projectId === project ? drafts : {}} runs={detail.projectId === project ? detail.runs : []} model={model} onModel={setModel} onModels={setModels} onModelError={setModelError} onSent={load} /> : tab === 'conversation' ? (
                 <>
                   <WorldTasks tasks={detail.projectId === project ? detail.worldTasks ?? [] : []} project={project} request={api} refresh={load} />
                   {!detail.messages.length && (
@@ -945,12 +965,12 @@ export function App() {
             </div>
           </section>
           <aside className="inspector">
-            <div className="panel inspector-card">
-              <div className="card-heading">
+            <details className="panel inspector-card">
+              <summary className="card-heading">
                 <Activity size={15} />
                 <h3>System health</h3>
                 <span className="tag">LIVE</span>
-              </div>
+              </summary>
               <div className="service">
                 <span className={`status-dot ${modelError ? 'unavailable' : 'complete'}`} />
                 <div>
@@ -1005,13 +1025,13 @@ export function App() {
               ) : (
                 <p className="muted">Select a project to view measured telemetry.</p>
               )}
-            </div>
-            <div className="panel inspector-card">
-              <div className="card-heading">
+            </details>
+            <details className="panel inspector-card">
+              <summary className="card-heading">
                 <Layers size={15} />
                 <h3>Execution queue</h3>
                 <span className="count">{active.length}</span>
-              </div>
+              </summary>
               <p className="muted small">Sequential execution · existing models</p>
               {active.length ? (
                 active.map((r: any) => (
@@ -1051,13 +1071,13 @@ export function App() {
                     </div>
                   </div>
                 ))}
-            </div>
-            <div className="panel inspector-card">
-              <div className="card-heading">
+            </details>
+            <details className="panel inspector-card">
+              <summary className="card-heading">
                 <Shield size={15} />
                 <h3>Approvals</h3>
                 <span className="count">{pending.length + pendingWorld.length}</span>
-              </div>
+              </summary>
               {pending.length + pendingWorld.length ? (
                 <> {pending.map((a: any) => (
                   <Button key={a.id} onClick={() => setApproval(a.id)}>
@@ -1070,12 +1090,12 @@ export function App() {
                   No pending requests
                 </div>
               )}
-            </div>
-            <div className="panel inspector-card">
-              <div className="card-heading">
+            </details>
+            <details className="panel inspector-card">
+              <summary className="card-heading">
                 <Monitor size={15} />
                 <h3>Recovery points</h3>
-              </div>
+              </summary>
               {detail.checkpoints.length ? (
                 detail.checkpoints.slice(0, 5).map((cp: any) => (
                   <button
@@ -1093,7 +1113,7 @@ export function App() {
               <small className="source">
                 Conversation state only. External effects are not reversible.
               </small>
-            </div>
+            </details>
           </aside>
         </div>
         <footer>

@@ -40,9 +40,7 @@ async function setup() {
   return { ...c, d, project, request };
 }
 function fixtureModel() {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url) =>
+  const mock = vi.fn(async (url) =>
       String(url).endsWith('/api/v0/models')
         ? Response.json({
             data: [{ id: 'fixture-model', state: 'loaded', loaded_context_length: 16384 }],
@@ -52,8 +50,9 @@ function fixtureModel() {
           : new Response(
               'data: {"choices":[{"delta":{"content":"Fixture response; not live evidence"}}]}\n\ndata: [DONE]\n\n',
             ),
-    ),
-  );
+    );
+  vi.stubGlobal('fetch', mock);
+  return mock;
 }
 describe('security acceptance fixtures', () => {
   it('binds approval to immutable action arguments and checkpoint contents', async () => {
@@ -76,6 +75,43 @@ describe('security acceptance fixtures', () => {
       (await a.request('/api/integrations/goose/run', { approved: true, mode: 'auto' })).statusCode,
     ).toBe(403);
     expect(a.store.all('SELECT * FROM runs')).toHaveLength(0);
+  });
+  it('shows an approval-pending task and denial prevents all model execution', async () => {
+    const a = await setup();
+    const modelFetch = fixtureModel();
+    const preferences = {
+      mode: 'approve',
+      quality: 'balanced',
+      reducedMotion: false,
+      harbor: true,
+      dayCycle: true,
+    };
+    expect(
+      (await a.request('/api/world/preferences', { projectId: a.project, preferences })).statusCode,
+    ).toBe(200);
+    const assigned = await a.request('/api/world/task', {
+      projectId: a.project,
+      agentId: 'local-assistant',
+      model: 'fixture-model',
+      text: 'A denied task must not be sent to the model.',
+    });
+    expect(assigned.statusCode).toBe(200);
+    expect(assigned.json().runId).toBeNull();
+    expect((await a.request(`/api/world/tasks?project=${a.project}`)).json().tasks[0].status).toBe(
+      'WAITING_FOR_APPROVAL',
+    );
+    expect(modelFetch).not.toHaveBeenCalled();
+
+    expect(
+      (
+        await a.request(`/api/world/task/${assigned.json().id}/decision`, {
+          projectId: a.project,
+          decision: 'deny',
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(a.store.all('SELECT * FROM runs')).toHaveLength(0);
+    expect(modelFetch).not.toHaveBeenCalled();
   });
   it('resolves Windows junctions before checking the approved boundary', async (testContext) => {
     const a = await setup();
