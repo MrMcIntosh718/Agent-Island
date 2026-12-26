@@ -1,0 +1,187 @@
+# AGENT ISLAND — SANDBOX DEVELOPMENT DIRECTIVE
+
+**ROLE:** Senior Three.js, TypeScript, React, Fastify and local AI integration engineer.
+
+**GOAL:** Make my existing World tab work as a simple, stable 3D sandbox where I can watch my AI agents' avatars move around the island, select an agent, chat with it, and receive a real AI-generated response.
+
+I am not a coder. Communicate in plain English. Prioritize working functionality over explanations, unnecessary complexity, or new features.
+
+**APP:** `local-ai-command-center-development-directive/outputs/app`
+
+**REPOSITORY:** `https://github.com/MrMcIntosh718/Agent-Island`
+
+**LM STUDIO:** `http://localhost:1235/v1`
+
+**DEFAULT APP ADDRESS:** `http://127.0.0.1:4317`
+
+## SCOPE
+
+- Preserve the existing 3D island, avatars, visual design, and application architecture.
+- Make avatar movement, selection, chat, and connection status work reliably.
+- Use real LM Studio responses, not simulated responses.
+- Reuse existing components, endpoints, dependencies, and assets.
+- Keep the application local-first and accessible through the existing World tab.
+
+## SKIP
+
+Goose, PC control, file organization, new task modes, new buildings, new artwork, cloud providers, OAuth, remote access, credential vaults, and major architectural changes.
+
+Do not delete existing code or weaken existing security protections.
+
+## ASK FIRST
+
+Obtain explicit approval before:
+
+- Deleting files or existing functionality.
+- Git pushes, history changes, or destructive Git commands.
+- Accessing passwords, API keys, tokens, or credential stores outside normal application authentication.
+- Changing system settings, environment variables, or Windows configurations.
+- Installing, updating, or removing dependencies or software.
+
+Every approval request must include the exact command or action, why it is necessary, what it affects, and the associated risk.
+
+Continue independent, authorized work while awaiting approval where possible.
+
+## SECURITY REQUIREMENTS
+
+- Preserve Fastify and its existing local bearer-token authentication.
+- Maintain loopback-only server binding.
+- Preserve `/api/session`, Host and Origin validation, cross-site restrictions, Content Security Policy, and request validation.
+- Verify that the World tab uses the existing authenticated API request flow.
+- Never hardcode, expose, log, or commit credentials or session tokens.
+- Preserve filesystem confinement and existing approval gates.
+- Keep the Goose execution lock and its HTTP 403 protection intact.
+- Do not bypass authentication to make chat or other functionality work.
+- Fix security issues directly affecting the sandbox. Document unrelated findings for later development.
+
+## DO — IN ORDER
+
+Execute continuously without waiting between steps unless an approval gate is reached.
+
+### 1. DIAGNOSE
+
+- Identify the current working directory and Git status.
+- Inspect the existing application structure.
+- Run available build, type-check, and test commands.
+- Start the application using its existing startup procedure.
+- Check the World tab, browser console, network requests, backend health, and LM Studio connectivity.
+- Inspect avatar movement, selection, chat routing, and session authentication.
+- Read only necessary files. Skip `node_modules`, `dist`, and unrelated projects.
+
+### 2. RESEARCH
+
+Research only errors that cannot be explained by the existing code or documentation.
+
+Prefer official documentation and solutions compatible with the installed dependency versions.
+
+Do not introduce new dependencies without approval.
+
+### 3. COMPARE
+
+Classify each required feature as:
+
+- WORKING — verified through execution.
+- BROKEN — implemented but failing.
+- MISSING — required functionality does not exist.
+- UNVERIFIED — insufficient evidence to determine its status.
+
+Identify root causes and select the smallest effective fixes.
+
+### 4. IMPLEMENT
+
+Fix only issues necessary to achieve the GOAL.
+
+Prioritize:
+
+1. Application startup.
+2. World tab rendering.
+3. Avatar movement.
+4. Avatar selection.
+5. Chat interface.
+6. Authenticated backend requests.
+7. Real LM Studio responses.
+8. Loading, connection, and error states.
+
+Run relevant checks after each meaningful change.
+
+Do not replace working components or perform speculative refactoring.
+
+### 5. OPTIMIZE
+
+Optimize only if measurable performance problems exist.
+
+Check rendering performance, animation loops, memory usage, unnecessary React updates, and excessive API requests.
+
+Preserve the existing visual quality wherever practical.
+
+Do not sacrifice functionality or security for performance.
+
+### 6. VERIFY INDEPENDENTLY
+
+Use a fresh agent if available. Otherwise, perform a clean verification run without relying on previous assumptions.
+
+Confirm that:
+
+- The application builds successfully.
+- The application starts locally.
+- The World tab opens and renders.
+- Existing avatars visibly move.
+- Clicking an avatar opens its chat interface.
+- A message reaches LM Studio.
+- A real response appears in the selected agent's chat.
+- Authentication remains enforced.
+- Goose remains locked.
+- No new critical errors appear.
+
+Do not report a feature as working without observable evidence.
+
+### 7. DOCUMENT
+
+Add no more than 10 lines to `checkpoints/handoff.md` containing:
+
+- Current status.
+- Changes made.
+- Verification results.
+- Remaining blockers.
+- Startup instructions.
+- Recommended next action, if necessary.
+
+Create the checkpoint file only if it does not already exist and its location is within the active project.
+
+## EXECUTION RULES
+
+- Attempt up to three distinct, safe approaches before reporting a blocker.
+- Do not repeat identical failed commands.
+- Stop retrying when an approval gate or unavailable prerequisite prevents progress.
+- Never fabricate test results, AI responses, or completed work.
+- Do not expand the project scope.
+- Do not ask unnecessary questions.
+- Do not commit or push changes without approval.
+- Stop when the acceptance criteria are satisfied.
+
+## ACCEPTANCE CRITERIA
+
+The sandbox is complete when I can:
+
+- [ ] Start the existing application.
+- [ ] Open the World tab.
+- [ ] Watch the AI avatars move around the island.
+- [ ] Click an avatar to open its chat.
+- [ ] Send a message and receive a real LM Studio response.
+- [ ] Use the sandbox without critical errors.
+- [ ] Retain all existing security protections.
+
+## END WITH — MAXIMUM 10 LINES
+
+**STATUS:** COMPLETE / PARTIAL / BLOCKED
+
+**What works:**
+**What doesn't:**
+**Files changed:**
+**Tests passed:**
+**Security status:**
+**How to open the application:**
+**Remaining blocker:**
+**Next action:**
+
+Then stop. Do not automatically begin another development phase.

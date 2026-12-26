@@ -1,0 +1,69 @@
+Here are your Agent Island prompts, kept separate as requested.
+
+============================================================
+PART 1 — IMAGE & SPRITE PROMPTS
+============================================================
+
+# Agent Island — Image & Sprite Prompts
+
+## 1. Image prompt — island reference art (copy-paste)
+
+Wide cinematic concept art of "Agent Island," a living animated desktop world / interactive screensaver diorama, 2D/3D hybrid game art style, completely unique and original. A lush tropical island like Jamaica: white sand beaches, turquoise Caribbean water with gentle animated waves, palm trees, green hills, warm breeze. At the center of the island stands the palace: a futuristic fusion of the White House painted entirely matte black — columns, portico, symmetrical wings — merged with massive Egyptian pyramids painted entirely polished gold rising behind and through it, glowing gold trim, soft neon light seams, mysterious and majestic. Around the palace the island is an adaptable, expandable map: small unique agent homes and workstations scattered along winding paths, a few empty cleared building plots with soft glowing outlines waiting for future construction, one small building under construction with a tiny crane, suggesting the island grows as new agents arrive. Small charming pixel-art-meets-3D AI agent characters with distinct colors and outfits wander the island paths, gather on the beach, and work at tiny glowing holographic terminals; each agent has a soft glowing status light above its head. Golden-hour sunset lighting transitioning toward dusk, long warm shadows, sky gradient of orange, pink, and deep violet with early stars, palace windows glowing warm amber, reflections shimmering on the water. Style blend: sleek futuristic sci-fi, warm and playful, slightly mysterious; clean stylized shapes with soft painterly color; ultra detailed, vibrant, cozy yet epic. Isometric three-quarter view showing the whole island, 16:9 wallpaper composition, no text, no watermark.
+
+### Negative prompt (if supported)
+
+photorealistic, blurry, dull colors, grey sky, cluttered, deformed characters, extra limbs, text, watermark, logo, low resolution, horror, dark and gloomy
+
+### Variations
+
+- **Day:** swap the sunset sentence for "bright midday Caribbean sun, clear blue sky with soft white clouds, sparkling turquoise water"
+- **Night:** swap for "deep night, starry sky with a large full moon, palace outlined in glowing gold light, agents carrying tiny lanterns, bioluminescent waves"
+- **Close-up:** swap the isometric sentence for "low-angle view from the beach looking up at the black-and-gold palace, palm trees framing the shot, agents in the foreground"
+
+## 2. Image prompt — agent sprite sheet (copy-paste)
+
+Character sprite sheet for a 2D/3D hybrid game, six small AI agent characters in a row on a plain solid background, full body, front-facing three-quarter view, consistent proportions and art style across all six. Pixel-art-meets-3D stylized chibi characters, clean shapes, soft painterly color, sleek futuristic outfits with warm playful details, each a distinct color scheme: gold, teal, coral, violet, emerald, and black-and-white. Each character has a small glowing status light floating above its head and a tiny holographic accessory. Even spacing between characters, identical scale, no shadows on the background, no text, no watermark, game asset reference sheet.
+
+Tip: generate this, then ask your image AI for the same sheet in walk-cycle poses (side view, 4 frames) for animation. Ask for a transparent or solid-color background so sprites are easy to cut out.
+
+
+============================================================
+PART 2 — GAME DESIGN UPDATE (for your AI)
+============================================================
+
+# Agent Island — Game Design Update
+
+Use this as an update to your AI's understanding of the game: paste it in so it incorporates everything below into the build.
+
+(copy-paste)
+
+Build me "Agent Island": a local-first desktop app that visualizes my local LLM agents living in an animated world, and lets me chat with them.
+
+**Tech stack**
+- Three.js for the 3D world (must run in a browser with low RAM usage; no game engine, no Blender dependency)
+- Plain JavaScript or TypeScript, Vite for dev/build
+- Agents connect to a local LLM backend (LM Studio local server (OpenAI-compatible API at http://localhost:1234) by default, configurable) — each agent is a named model + system prompt
+- Architect it so the same scene can later run three ways: in a browser tab, as a live wallpaper (Lively Wallpaper / Wallpaper Engine), and in a Tauri desktop overlay with a hotkey-summoned chat panel. Keep the world rendering decoupled from the chat UI.
+
+**The world**
+- A tropical island like Jamaica: sand beach ring, turquoise water with animated waves, palm trees, green hills
+- Centerpiece palace: a fusion of the White House painted entirely matte black (columns, portico, symmetrical wings) merged with Egyptian pyramids painted entirely polished gold, glowing gold trim and soft neon light seams, futuristic and mysterious
+- 2D/3D hybrid look: 3D island and buildings, agents as 2D pixel-style sprites (billboarded) moving through the 3D space, each with a distinct color/outfit and a glowing status light (idle / thinking / talking)
+- Real-time day/night cycle synced to my actual local clock: sunrise, midday, sunset, night — sun/moon position, sky colors, and palace window lights all follow real time
+- Ambient animation: waves, swaying palms, drifting clouds, agents wandering paths, gathering, and idling at their spots
+
+**Adaptable map (important)**
+- Nothing is locked down. The island is data-driven: buildings, agent homes/workstations, paths, and decorations are defined in a JSON config, not hardcoded
+- Each agent gets its own spot on the island (home/workstation) defined in config; adding a new agent to the config automatically gives it a spot — if no spot is assigned, claim the next empty plot or generate a new plot and extend the island
+- Support empty building plots (glowing outline) and a construction state (scaffold/crane) that resolves into a finished building when a new agent is added
+- I can add, move, and remove buildings by editing config (and later via an in-app build mode); the map re-renders from config without code changes
+
+**Interaction**
+- Click an agent to open a chat panel with that agent (streaming responses from the local model); the agent walks toward the camera / shows a thinking animation while generating
+- Agent status lights reflect state: idle, thinking, speaking, offline (model not loaded)
+- Camera: gentle idle drift for screensaver mode; drag to orbit, scroll to zoom when interacting
+
+**Style**
+- 100% unique hybrid: sleek futuristic + warm and playful + slightly mysterious; clean stylized shapes, soft painterly color, black-and-gold palace as the visual anchor against the tropical island
+
+Start with a working prototype: island, palace (built from simple Three.js geometry — boxes, cylinders for columns, cones/pyramids), water, palms, 3 sprite agents wandering, real-time day/night cycle, click-to-chat wired to LM Studio, and the JSON config driving agent spots and buildings. Keep it performant enough to run as a wallpaper all day.
