@@ -93,13 +93,19 @@ export function World({
   const [error, setError] = useState('');
   useEffect(() => {
     const host = mount.current!;
+    // Remove stale canvases (React StrictMode / re-render safety)
+    host.querySelectorAll('canvas').forEach(c => c.remove());
     const obstacles = [...baseObstacles];
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     } catch {
-      setError('WebGL 2 is unavailable. Enable hardware acceleration and reopen World.');
-      return;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+      } catch {
+        setError('WebGL is unavailable. Enable hardware acceleration and reopen World.');
+        return;
+      }
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.shadowMap.enabled = true;

@@ -114,4 +114,3 @@ export const Overlay: React.FC<OverlayProps> = ({
     </div>
   );
 };
-```
