@@ -16,3 +16,27 @@
 /local-ai-command-center-development-directive/outputs/app/docs/http-smoke-results.json
 /local-ai-command-center-development-directive/outputs/app/docs/integration-diagnostic.json
 /local-ai-command-center-development-directive/outputs/app/docs/test-results.json
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Caches and logs
+**/app-npm-cache/
+*.log
+npm-debug.log*
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local runtime data
+**/sandbox-workspace/
+nul
