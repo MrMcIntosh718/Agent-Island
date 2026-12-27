@@ -18,7 +18,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { Store } from './store.ts';
-import { discoverGoose, probeGoose } from './goose.ts';
 import { gpuTelemetry } from './telemetry.ts';
 import { recordEvidence, readEvidence, seedEvidence } from './evidence.ts';
 import { canonicalProject, safeError, validHost, validOrigin } from './security.ts';
@@ -124,13 +123,6 @@ export function createApp(options: { directory: string; port: number; token?: st
     release: integrationStatus,
     integration: {
       lmstudio: BASE,
-      goose: {
-        ...discoverGoose(
-          store.get('SELECT value FROM settings WHERE key=?', 'gooseExecutable')?.value,
-        ),
-        enabled: false,
-        reason: 'Execution locked until approval transport and tool confinement pass acceptance.',
-      },
     },
   }));
   app.post('/api/projects', async (req) => {
@@ -440,7 +432,7 @@ export function createApp(options: { directory: string; port: number; token?: st
       throw new Error(
         'Selected model is not already loaded. Automatic JIT/model loading is disabled.',
       );
-    if(worldChat || taskId) assertWorldAgent(store,project,agentId,model);
+    if (taskId || worldChat) assertWorldAgent(store, project, agentId, model);
     const id = randomUUID(),
       controller = new AbortController();
     const userId = store.transaction(() => {
@@ -492,14 +484,17 @@ export function createApp(options: { directory: string; port: number; token?: st
           if (!warmNow.some((m: any) => m.id === model))
             throw new Error('Model is no longer loaded; no inference request sent');
           const history = store.all(
-            'SELECT id,role,content FROM messages WHERE project_id=? ORDER BY rowid',
-            project,
+            `SELECT m.id,m.role,m.content FROM messages m
+             LEFT JOIN world_run_agents a ON a.user_message_id=m.id OR a.assistant_message_id=m.id
+             WHERE m.project_id=? AND COALESCE(a.agent_id,'local-assistant')=?
+             ORDER BY m.rowid`,
+            project, agentId,
           );
           const recent = history
             .filter(m => m.role !== 'system' && m.id !== userId && !pendingUsers.has(m.id))
             .map(m => ({role:String(m.role), content:String(m.content)}));
           const current = warmNow.find((m: any) => m.id === model);
-          const world = worldChat ? island.direct(project, agentId, recent, prompt, current.context ?? 4096) : null;
+          const world = worldChat || taskId ? island.direct(project, agentId, recent, prompt, current.context ?? 4096) : null;
           const messages = world?.messages ?? [
             {
               role: 'system',
@@ -584,10 +579,11 @@ export function createApp(options: { directory: string; port: number; token?: st
       .strictObject({
         projectId: z.uuid(),
         name: z.string().trim().min(2).max(60),
+        locationId: z.string().max(60).optional(),
         model: z.string().min(1).max(200),
       })
       .parse(req.body);
-    return registerWorldProfile(store, exists(input.projectId), input.name, input.model);
+    return registerWorldProfile(store, exists(input.projectId), input.name, input.model, input.locationId);
   });
   app.get<{ Querystring: { project?: string } }>('/api/world/preferences', async (req) =>
     worldPreferences(store, exists(req.query.project ?? '')),
@@ -727,7 +723,6 @@ export function createApp(options: { directory: string; port: number; token?: st
     const input = messageSchema.extend({ agentId: z.string().min(1).max(80) }).parse(req.body);
     const project = exists(input.projectId);
     if (!input.model) throw new Error('Select an existing loaded model explicitly.');
-    assertWorldAgent(store, project, input.agentId, input.model);
     if (!input.text.trim() || input.text.startsWith('/'))
       throw new Error('Enter a conversational message.');
     if (input.attachmentId || input.attachmentDigest)
@@ -825,7 +820,6 @@ export function createApp(options: { directory: string; port: number; token?: st
         }
         return reply({
           lmstudio: { endpoint: BASE, models },
-          goose: 'Disabled: integration boundary not verified',
           telemetry: 'See live system panel',
         });
       }
@@ -1053,49 +1047,6 @@ export function createApp(options: { directory: string; port: number; token?: st
     }
     return result;
   });
-  app.get('/api/integrations/goose', async () => ({
-    discovery: discoverGoose(
-      store.get('SELECT value FROM settings WHERE key=?', 'gooseExecutable')?.value,
-    ),
-    lastProbe: JSON.parse(
-      store.get('SELECT value FROM settings WHERE key=?', 'gooseProbe')?.value ?? 'null',
-    ),
-    executionEnabled: false,
-  }));
-  app.post('/api/integrations/goose/config', async (req) => {
-    const input = z.strictObject({ executable: z.string().max(2000) }).parse(req.body);
-    if (
-      !path.isAbsolute(input.executable) ||
-      !/^goose(?:\.exe)?$/i.test(path.basename(input.executable))
-    )
-      throw new Error('Explicit path must name a Goose executable');
-    store.run('INSERT OR REPLACE INTO settings VALUES(?,?)', 'gooseExecutable', input.executable);
-    return { ok: true };
-  });
-  app.post('/api/integrations/goose/probe', async () => {
-    const result = await probeGoose(
-      store.get('SELECT value FROM settings WHERE key=?', 'gooseExecutable')?.value,
-    );
-    store.run('INSERT OR REPLACE INTO settings VALUES(?,?)', 'gooseProbe', JSON.stringify(result));
-    recordEvidence(store, {
-      checkId: 'runtime.goose.capabilities',
-      workstream: 'agent-runtime',
-      status: result.capabilities ? 'VERIFIED' : 'BLOCKED',
-      source: 'Local executable help/version only; no agent run',
-      logPath: 'SQLite evidence table',
-      expected: 'CLI recipe/params/streaming and ACP capabilities discoverable',
-      actual: JSON.stringify(result),
-      temporal: 'current',
-      execution: 'live',
-    });
-    return result;
-  });
-  app.post('/api/integrations/goose/run', async (_req, reply) =>
-    reply.code(403).send({
-      error:
-        'Goose execution is locked: approval transport and filesystem confinement have not passed acceptance',
-    }),
-  );
   app.get<{ Params: { id: string } }>('/api/projects/:id/manifest', async (req) => {
     const id = exists(req.params.id);
     return manifestSchema.parse(
@@ -1161,11 +1112,11 @@ export function createApp(options: { directory: string; port: number; token?: st
     return {
       ok: true,
       message:
-        'Application backend is shutting down; existing Goose and LM Studio processes are untouched',
+        'Application backend is shutting down; existing LM Studio processes are untouched',
     };
   });
   app.addHook('onClose', async () => {
-    island.shutdown();
+    await island.shutdown();
     for (const c of controllers.values()) c.abort();
     runtime.gpuGate.releaseAllHolds();
     await tail;

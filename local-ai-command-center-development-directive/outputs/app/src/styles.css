@@ -1976,3 +1976,9 @@ input[type='checkbox'] {
 .island-chat .island-chat-history article {flex-shrink:0;}
 .island-memory form {margin-top:6px;}
 .island-dialogue label.talk-assigned {flex-direction:row;align-items:center;font-size:12px;}
+
+.island-dialogue .team-lines { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.island-dialogue input:not([type=checkbox]) { width:100%; min-width:0; padding:7px; background:var(--panel); color:inherit; border:1px solid var(--border); border-radius:6px; }
+.team-review { display:grid; gap:8px; padding:10px; border:1px solid #c6a663; border-radius:8px; overflow-wrap:anywhere; }
+.team-review strong { color:#f3cb76; }
+.team-review pre { margin:0; white-space:pre-wrap; overflow:auto; max-height:38vh; padding:9px; background:#121920; font:12px/1.5 monospace; }
