@@ -8,10 +8,27 @@ export type IslandEntity = {
   memory: string;
   lastError?: { id: string; reason: string } | null;
 };
+export type FileReview = {
+  id: string;
+  operation: 'create' | 'edit';
+  target: string;
+  before: string;
+  after: string;
+  range?: [number, number];
+  expires: number;
+  status: 'pending' | 'applied' | 'denied' | 'expired' | 'failed';
+  bytes?: number;
+  error?: string;
+};
 export type Exchange = {
+  fileTarget?: string;
+  fileInput?: { operation: 'create' | 'edit'; path: string; first?: number; last?: number };
+  review?: FileReview;
   id: string;
   topic: string;
   models?: [string, string];
+  team?: boolean;
+  participants?: string[];
   phase: 'queued' | 'speaking' | 'complete' | 'stopped' | 'failed';
   speaker: string;
   draft: string;
@@ -19,7 +36,26 @@ export type Exchange = {
   error?: string;
 };
 export const replyLimit = 6;
+export const teamReplyLimit = 7;
+export type VerificationKind = 'build' | 'test' | 'check' | 'custom';
+export type Verification = {
+  id: string;
+  kind: VerificationKind;
+  command: string;
+  executable: string;
+  args: string[];
+  script?: string;
+  cwd: string;
+  expires: number;
+  reason: string;
+  status: 'pending' | 'running' | 'passed' | 'failed' | 'expired' | 'denied' | 'stopped' | 'timed out';
+  output: string;
+  code?: number | null;
+  duration?: number;
+};
 export type IslandLife = {
+  verification?: Verification;
+  projectRoot?: string;
   weather: ReturnType<typeof islandWeather>;
   entities: IslandEntity[];
   talk: Exchange | null;
