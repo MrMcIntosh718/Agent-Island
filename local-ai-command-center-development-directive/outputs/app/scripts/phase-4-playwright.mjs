@@ -91,14 +91,14 @@ try {
     (
       await request('world/task', {
         projectId: project,
-        agentId: 'goose',
+        agentId: 'unknown-avatar',
         model,
         text: 'no execution',
       })
     ).status,
     400,
   );
-  check('Goose execution rejected');
+  check('Unknown avatar rejected');
   browser = await chromium.launch({
     channel: 'chrome',
     headless: true,

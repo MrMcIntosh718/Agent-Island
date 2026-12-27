@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdirSync } from 'node:fs';
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from '../server/store.ts';
@@ -7,7 +7,6 @@ import { acquireLock } from '../server/lock.ts';
 import { recordEvidence, readEvidence, seedEvidence } from '../server/evidence.ts';
 import { exportHandoff, markdownHandoff } from '../server/commands.ts';
 import { emptyManifest } from '../shared/contracts.ts';
-import { probeGoose } from '../server/goose.ts';
 import { gpuTelemetry } from '../server/telemetry.ts';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const data = path.join(root, '.data');
@@ -127,31 +126,7 @@ try {
       execution: 'live',
     });
   }
-  const files = [
-    [
-      'D:\\goose-recipes\\orchestrator.yaml',
-      '0E2A3E357569B2A75AFCAB911DA881B188D3FF12C02905566D2924843106014F',
-    ],
-    [
-      'D:\\goose-recipes\\validate-recipes.ps1',
-      '5A8E5EF58C7E46D361E27F8CD6268DEFDB537916A607FD546FADCFE3BB0303DB',
-    ],
-    [
-      'D:\\goose-recipes\\subrecipes\\coder.yaml',
-      '342F4E1F7E44EDE9945D36ED5F0FA1EC423988C07EB01239299DAD5227F1704E',
-    ],
-    [
-      'C:\\Users\\Professor X\\goose-test-sandbox\\phase4-a39a0ceb9a0e488598995f7262b04950.txt',
-      'FAB486273B1AB1614D398161EBB78F820ED292E30BE0C37AD9CA3F12884B9BB8',
-    ],
-  ].map(([file, expected]) => {
-    const bytes = readFileSync(file);
-    const hash = createHash('sha256').update(bytes).digest('hex').toUpperCase();
-    return { file, expected, actual: hash, length: bytes.length, matches: hash === expected };
-  });
-  const goose = await probeGoose();
   const gpu = await gpuTelemetry();
-  store.run('INSERT OR REPLACE INTO settings VALUES(?,?)', 'gooseProbe', JSON.stringify(goose));
   const runtimeLog =
     'C:\\Users\\Professor X\\.lmstudio\\apps\\bionic\\server-logs\\2026-12\\2026-12-21.1.log';
   const excerpts = readFileSync(runtimeLog, 'utf8')
@@ -168,9 +143,7 @@ try {
     JSON.stringify(
       {
         observedAt: new Date().toISOString(),
-        goose,
         gpu,
-        files,
         runtimeLog,
         excerpts,
         inferenceRequests: 0,
@@ -181,28 +154,6 @@ try {
       2,
     ),
   );
-  recordEvidence(store, {
-    checkId: 'runtime.goose.capabilities',
-    workstream: 'agent-runtime',
-    status: goose.capabilities ? 'VERIFIED' : 'BLOCKED',
-    source: 'Installed Goose executable --version / --help / run --help / acp --help only',
-    logPath: reportFile,
-    expected: 'Inspect installed CLI and ACP capabilities without starting an agent',
-    actual: JSON.stringify(goose),
-    temporal: 'current',
-    execution: 'live',
-  });
-  recordEvidence(store, {
-    checkId: 'runtime.configuration-and-artifact-integrity',
-    workstream: 'agent-runtime',
-    status: files.every((f) => f.matches) && files.at(-1)?.length === 14 ? 'VERIFIED' : 'FAILED',
-    source: 'Read-only SHA-256 and byte-length comparison against operator baselines',
-    logPath: reportFile,
-    expected: 'Three recipe hashes and canonical 14-byte test artifact unchanged',
-    actual: JSON.stringify(files),
-    temporal: 'current',
-    execution: 'live',
-  });
   recordEvidence(store, {
     checkId: 'runtime.gemma.historical-timeline',
     workstream: 'agent-runtime',
@@ -243,9 +194,9 @@ try {
   }
   const manifest = emptyManifest();
   manifest.objectives = [
-    'Complete the independent Local AI Command Center without modifying existing Goose/LM Studio/AfterGlow configurations',
+    'Complete the independent Local AI Command Center without modifying existing LM Studio/AfterGlow configurations',
   ];
-  manifest.exactPaths = [root, ...files.map((f) => f.file), runtimeLog];
+  manifest.exactPaths = [root, runtimeLog];
   manifest.completedTasks = [
     'Recovered existing source without regeneration',
     'Implemented rich components, all command handlers, metadata handoffs and reviewed recovery',
@@ -256,25 +207,22 @@ try {
   manifest.pendingTasks = [
     'Browser visual and interaction acceptance',
     'Windows junction/reparse acceptance in an environment that permits test junctions',
-    'Goose permission-transport and filesystem-confinement acceptance',
     'Three native analyzer fidelity runs only when every prerequisite and required approval holds',
     'Optional desktop deployment proposal',
   ];
   manifest.decisions = [
     'No model loading, settings changes, recipe changes, or native agent launches',
     'Production release remains not approved',
-    'Goose execution, coder and fast-check remain locked',
     'Use built-in Node SQLite instead of adding a native SQLite package',
   ];
   manifest.approvalGates = [
-    'Separate explicit approval required for Goose Phase 5',
     'No agent execution until backend permission and confinement boundaries pass',
     'No Windows startup changes, D: relocation, shortcut installation, or Tauri toolchain without deployment approval',
   ];
   manifest.modelAssignments = {
     requiredAnalyzer: 'google/gemma-4-12b-qat',
     requiredAnalyzerContext: '16384',
-    policy: 'Documentary only; preserve existing Goose assignments',
+    policy: 'Documentary only; preserve existing model assignments',
   };
   manifest.verifiedEvidence = readEvidence(store);
   manifest.logs = [
@@ -287,15 +235,12 @@ try {
   manifest.blockers = [
     'No loaded models at last live observation',
     'Analyzer fidelity 0/3; no actual native test executed',
-    'Warm diagnostic script overrides GOOSE_MODE=auto and must not be run unchanged',
     'Browser automation session failure',
     'Temporary junction creation denied by sandbox',
   ];
   manifest.nextActions = [
     'Open local preview and perform browser acceptance',
     'Resolve junction acceptance using an authorized environment',
-    'Review a concrete safe Goose adapter integration plan before enabling agent execution',
-    'Keep app development and native Goose validation evidence separate',
   ];
   store.run(
     'INSERT OR REPLACE INTO settings VALUES(?,?)',
@@ -305,7 +250,7 @@ try {
   store.run(
     'INSERT OR REPLACE INTO settings VALUES(?,?)',
     `summary:${project}`,
-    'Development preview with isolated application tests and HTTP smoke evidence. Real APIs respond; no models loaded, no analyzer runs accepted, no Goose agent execution enabled. Production remains unapproved.',
+    'Development preview with isolated application tests and HTTP smoke evidence. Real APIs respond; no models loaded, no analyzer runs accepted. Production remains unapproved.',
   );
   const checkpoint = store.checkpoint(project);
   store.event(project, null, 'development.checkpoint', {

@@ -133,7 +133,7 @@ describe('read-only project file boundary', () => {
           payload: {},
         })
       ).statusCode,
-    ).toBe(403);
+    ).toBe(404);
   });
 });
 describe('caret-aware completion', () => {

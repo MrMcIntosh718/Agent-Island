@@ -75,14 +75,14 @@ try {
     (
       await request('world/chat', {
         projectId: project,
-        agentId: 'goose',
+        agentId: 'unknown-avatar',
         model: 'fixture-loaded-model',
         text: 'test',
       })
     ).status,
     400,
   );
-  check('Goose chat denied');
+  check('Unknown avatar rejected');
   browser = await chromium.launch({
     channel: 'chrome',
     headless: true,
@@ -106,8 +106,8 @@ try {
   assert.equal(await chat.getByRole('button', { name: 'Send to agent' }).isDisabled(), true);
   check('Offline send disabled');
   await roster.getByRole('button', { name: /Goose/ }).click();
-  await chat.getByText(/Execution locked|Goose executable unavailable/).waitFor();
-  check('Goose roster gate visible');
+  await chat.getByLabel('Message agent').waitFor();
+  check('Coder chat visible');
   online = true;
   await local.getByText('IDLE', { exact: true }).waitFor({ timeout: 15000 });
   check('Five second polling observes recovery');

@@ -90,7 +90,7 @@ export function seedEvidence(store: Store) {
     ['A', 'Audit incomplete until live boundaries verified'],
     ['B', 'Rich renderer implemented; fixture component checks required'],
     ['C', 'All 20 handlers registered; live behavior remains separately gated'],
-    ['D', 'Goose execution locked; LM Studio requires a loaded model'],
+    ['D', 'LM Studio requires a loaded model'],
     ['E', 'SQLite recovery and handoffs implemented; see automated test artifacts'],
     ['F', 'Security acceptance work in progress'],
     ['G', 'Resource monitoring partial; desktop packaging optional and not installed'],

@@ -87,7 +87,7 @@ try {
     `HTTP ${handoff.status}`,
   );
   const denied = await request('integrations/goose/run', { approved: true });
-  assert('Live Goose execution denied over HTTP', denied.status === 403, `HTTP ${denied.status}`);
+  assert('Removed native integration is absent', denied.status === 404, `HTTP ${denied.status}`);
   const shutdown = await request('shutdown', {});
   assert('Authenticated safe shutdown accepted', shutdown.ok, `HTTP ${shutdown.status}`);
   await Promise.race([

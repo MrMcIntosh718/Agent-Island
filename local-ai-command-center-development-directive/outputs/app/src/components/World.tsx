@@ -5,6 +5,7 @@ import { palace, gardens, waterfront } from '../world/estate';
 import { lagoon } from '../world/lagoon';
 import { route, type Point } from '../world/navigation';
 import islandMap from '../world/island-map.json';
+import crewSheet from '../../../../../agentislandsprite/ChibiClan/E0801701-2D7C-483E-B57F-91F0B99C08AA.PNG?url';
 import summonSound from '../world/summon.wav?url';
 import {
   agentLocations as defaultAgentLocations,
@@ -204,7 +205,8 @@ export function World({
     }));
     const claimedPlots = new Map<string, { plotId: string; started: number; phase: string }>();
     const constructionSites: { agentId: string; plotId: string; started: number; group: THREE.Group; phase: string }[] = [];
-    const knownAgentIds = new Set(roster.current.map((entry) => entry.id));
+    // The first roster arrives asynchronously. Existing residents are not new builds.
+    let knownAgentIds: Set<string> | undefined;
     mesh(cone, rock, -8, 1.7, -15, 4.5, 4.2, 4.5);
     mesh(cone, rock, 6, 2, -16, 4.7, 4.8, 4);
     const shell = new THREE.Group(),
@@ -280,7 +282,7 @@ export function World({
       const office = location.officePosition;
       const x = office.x - headquarters.x;
       const z = office.z - headquartersOffsetZ;
-      const table = roomMesh(desk, x, 0.83, z - 1.2, 2.25, 0.22, 0.95);
+      const table = roomMesh(desk, x, 0.83, z - 1.2, 1.85, 0.22, 0.95);
       roomMesh(black, x, 0.39, z - 1.2, 1.9, 0.65, 0.7);
       roomMesh(glass, x, 1.22, z - 1.43, 0.84, 0.58, 0.12);
       roomMesh(gold, x, 0.18, z + 0.25, 1.6, 0.05, 1.3);
@@ -441,72 +443,48 @@ export function World({
     const player = new THREE.Object3D();
     player.position.set(0, 1.15, 10);
     const agent = new THREE.Object3D();
-    agent.position.set(4, 1.4, 3);
+    agent.position.set(agentLocations[0].spawn.x, 1.4, agentLocations[0].spawn.z);
     const indicatorGeometry = new THREE.SphereGeometry(0.095, 8, 6);
-    function makeAvatar(outfitColor: string) {
-      const group = new THREE.Group();
-      const indicator = new THREE.MeshBasicMaterial({ color: '#697483' });
-      const canvas = document.createElement('canvas');
-      canvas.width = 96;
-      canvas.height = 64;
-      const ctx = canvas.getContext('2d')!;
-      const accents: Record<string, string> = {
-        '#477fc1': '#56c9ff', '#e6ab6b': '#ffc04d', '#92d4a0': '#4be08a',
-      };
-      const accent = accents[outfitColor] ?? outfitColor;
-      for (let frame = 0; frame < 3; frame++) {
-        const ox = frame * 32;
-        ctx.save();
-        ctx.translate(ox, 0);
-        ctx.fillStyle = 'rgba(8,15,28,.22)';
-        ctx.beginPath(); ctx.ellipse(16, 60, 10, 2.2, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#17202b';
-        ctx.beginPath(); ctx.moveTo(5, 51); ctx.lineTo(4, 34); ctx.quadraticCurveTo(3, 26, 8, 21);
-        ctx.lineTo(7, 13); ctx.quadraticCurveTo(16, 1, 25, 13); ctx.lineTo(25, 20);
-        ctx.quadraticCurveTo(30, 28, 28, 38); ctx.lineTo(27, 51); ctx.quadraticCurveTo(16, 59, 5, 51); ctx.fill();
-        ctx.strokeStyle = accent; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
-        ctx.beginPath(); ctx.moveTo(7, 21); ctx.quadraticCurveTo(16, 7, 25, 21); ctx.stroke();
-        ctx.fillStyle = '#090e17'; ctx.beginPath(); ctx.ellipse(16, 27, 8.2, 7.7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowColor = accent; ctx.shadowBlur = 5; ctx.fillStyle = accent;
-        ctx.beginPath(); ctx.ellipse(12.5, 27, 2.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.ellipse(19.5, 27, 2.2, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.shadowBlur = 0; ctx.strokeStyle = accent; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(9, 34); ctx.quadraticCurveTo(16, 40, 23, 34); ctx.stroke();
-        ctx.fillStyle = '#121a25'; ctx.beginPath(); ctx.moveTo(7, 37); ctx.lineTo(25, 37); ctx.lineTo(29, 54); ctx.quadraticCurveTo(16, 61, 3, 54); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = accent; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(8, 39); ctx.lineTo(16, 51); ctx.lineTo(24, 39); ctx.stroke();
-        ctx.fillStyle = accent; ctx.shadowColor = accent; ctx.shadowBlur = 4;
-        ctx.beginPath(); ctx.arc(16, 43, 2.2, 0, Math.PI * 2); ctx.fill();
-        if (frame === 1) { ctx.fillStyle = '#17202b'; ctx.fillRect(5, 53, 8, 3); ctx.fillRect(19, 53, 8, 3); }
-        else { ctx.fillStyle = '#17202b'; ctx.fillRect(7, 53, 6, 3); ctx.fillRect(19, 53, 6, 3); }
-        ctx.restore();
+    // One shared texture source. Each sprite has its own frame and row.
+    const sheet = new THREE.TextureLoader().load(crewSheet, () => {
+      for (const avatar of [assistantAvatar, ...extras.map(item => item.avatar)]) {
+        avatar.atlas.needsUpdate = true;
       }
-      const atlas = new THREE.CanvasTexture(canvas);
-      atlas.colorSpace = THREE.SRGBColorSpace;
-      atlas.repeat.set(1 / 3, 1);
-      atlas.offset.x = 0;
+    });
+    sheet.colorSpace = THREE.SRGBColorSpace;
+    sheet.generateMipmaps = false;
+    sheet.minFilter = THREE.LinearFilter;
+    const columns = [349, 570, 790, 1010];
+    const rows = [74, 196, 319, 441, 563, 686];
+    function makeAvatar(row: number) {
+      const group = new THREE.Group();
+      const indicator = new THREE.MeshBasicMaterial({ color: agentLocations[row].color });
+      const atlas = sheet.clone();
+      atlas.repeat.set(104 / 1344, 116 / 756);
+      atlas.offset.set((columns[0] - 52) / 1344, 1 - (rows[row] + 58) / 756);
       const spriteMaterial = new THREE.SpriteMaterial({ map: atlas, transparent: true, depthWrite: false, toneMapped: false });
       const sprite = new THREE.Sprite(spriteMaterial);
       sprite.position.y = 1.42;
-      sprite.scale.set(1.8, 2.8, 1);
+      sprite.scale.set(2.51, 2.8, 1);
       const light = new THREE.Mesh(indicatorGeometry, indicator);
       light.position.set(0.48, 2.55, 0.03);
       group.add(sprite, light);
       scene.add(group);
-      return { group, sprite, indicator, atlas };
+      return { group, sprite, indicator, atlas, row };
     }
-    const assistantAvatar = makeAvatar('#477fc1');
+    const assistantAvatar = makeAvatar(0);
     const marker = mesh(new THREE.CircleGeometry(0.8, 24), material('#8cc7ff'), 4, 0.15, 3);
     marker.rotation.x = -Math.PI / 2;
     marker.castShadow = false;
     const extras = agentLocations
       .filter((location) => location.id !== 'local-assistant')
-      .map((location) => {
+      .map((location, index) => {
         const sprite = new THREE.Object3D();
         sprite.position.set(location.spawn.x, 1.4, location.spawn.z);
         return {
           location,
           sprite,
-          avatar: makeAvatar(location.color),
+          avatar: makeAvatar(index + 1),
           ground: { ...location.spawn },
           waypoints: [] as Point[],
           active: false,
@@ -526,10 +504,10 @@ export function World({
     ) {
       avatar.group.position.set(position.x, 0.09, position.z);
       avatar.group.children[1].scale.setScalar(status === 'SPEAKING' ? 2.4 : 1);
-      avatar.indicator.color.set(statusColor[status ?? ''] ?? '#697483');
-      const stride = walking ? Math.sin(time * 0.012) * 0.55 : 0;
-      avatar.sprite.material.map!.offset.x = (walking ? Math.floor(time / 160) % 3 : Math.floor(time / 900) % 3) / 3;
-      avatar.sprite.position.y = 1.42 + (walking ? Math.abs(Math.sin(time * 0.012)) * 0.08 : Math.sin(time * 0.0015) * 0.025);
+      avatar.indicator.color.set(statusColor[status ?? ''] ?? agentLocations[avatar.row].color);
+      const frame = options.current.reducedMotion ? 0 : Math.floor(time / (walking ? 160 : 900)) % columns.length;
+      avatar.atlas.offset.x = (columns[frame] - 52) / 1344;
+      avatar.sprite.position.y = 1.42 + (walking ? Math.abs(Math.sin(time * 0.012)) * 0.08 : 0);
     }
     const shadow = mesh(new THREE.CircleGeometry(0.55, 16), material('#42794f'), 0, 0.14, 10);
     shadow.rotation.x = -Math.PI / 2;
@@ -538,19 +516,19 @@ export function World({
     const keys = new Set<string>();
     let destinations: Point[] = [];
     let summonUntil = 0;
-    const muster = (offset: number) => ({
-      x: headquarters.x + offset,
-      z: headquarters.z + 6,
-    });
+    const muster = (id: keyof typeof islandMap.gatheringOffsets) => {
+      const offset = islandMap.gatheringOffsets[id];
+      return { x: headquarters.x + offset.x, z: headquarters.z + offset.z };
+    };
     const chime = new Audio(summonSound);
     chime.volume = 0.4;
     summon.current = () => {
       chime.currentTime = 0;
       void chime.play().catch(() => {});
       summonUntil = performance.now() + 12000;
-      agentRoute = route(agentGround, muster(0), canWalk);
-      extras.forEach((item, index) => {
-        item.waypoints = route(item.ground, muster(index === 0 ? -2 : 2), canWalk);
+      agentRoute = route(agentGround, muster('local-assistant'), canWalk);
+      extras.forEach((item) => {
+        item.waypoints = route(item.ground, muster(item.location.id), canWalk);
       });
       setSummoning(true);
     };
@@ -613,8 +591,8 @@ export function World({
       const other = extras.find(
         (item) => ray.intersectObject(item.avatar.group, true).length,
       );
-      if (other && !other.identity && other.location.id === 'research-slot') {
-        selectAgent.current?.('research-slot');
+      if (other && !other.identity && other.location.id !== 'goose') {
+        selectAgent.current?.(other.location.id);
         return;
       }
       if (other?.identity) {
@@ -625,7 +603,7 @@ export function World({
         const deskHit = workstations.find((item) => ray.intersectObject(item.table).length);
         if (deskHit) {
           const occupant = roster.current.find((a) => a.locationId === deskHit.location.id);
-          if (!occupant && deskHit.location.id === 'research-slot') selectAgent.current?.('research-slot');
+          if (!occupant) selectAgent.current?.(deskHit.location.id);
           if (occupant) {
             selectAgent.current?.(occupant.id);
             return;
@@ -897,9 +875,12 @@ export function World({
         site.group.position.y = (1 - site.group.scale.y) * -0.12;
         site.phase = progress < 0.25 ? 'foundation' : progress < 0.75 ? 'framing' : progress < 1 ? 'finishing' : 'complete';
       }
+      if (!knownAgentIds && roster.current.length) {
+        knownAgentIds = new Set(roster.current.map(entry => entry.id));
+      }
       for (const item of extras) {
         const data = roster.current.find((a) => a.locationId === item.location.id);
-        if (data && !knownAgentIds.has(data.id)) {
+        if (data && knownAgentIds && !knownAgentIds.has(data.id)) {
           knownAgentIds.add(data.id);
           const plot = plots.find((candidate) => ![...claimedPlots.values()].some((claim) => claim.plotId === candidate.id));
           if (plot) {
@@ -923,11 +904,10 @@ export function World({
             claimedPlots.set(data.id, { plotId: plot.id, started, phase: 'foundation' });
             constructionSites.push({ agentId: data.id, plotId: plot.id, started, group, phase: 'foundation' });
             item.constructionPlotId = plot.id;
-            item.waypoints = route(item.ground, { x: plotPoint.x, z: plotPoint.z }, canWalk);
+            if (!assembling) item.waypoints = route(item.ground, { x: plotPoint.x, z: plotPoint.z }, canWalk);
           }
         }
         item.identity = data?.id;
-        item.sprite.visible = !!data && (data.id !== 'goose' || !!data.installed);
         const active = !!data && tasksByAgent.current.includes(data.id);
         if (!assembling && active !== item.active) {
           item.active = active;
@@ -939,12 +919,12 @@ export function World({
           item.idleSince = 0;
         }
         const build = constructionSites.find((site) => site.agentId === item.identity);
-        if (build?.phase === 'complete' && item.constructionPlotId) {
+        if (!assembling && build?.phase === 'complete' && item.constructionPlotId) {
           item.constructionPlotId = undefined;
           item.waypoints = route(item.ground, item.location.homePosition, canWalk);
         }
         const idle =
-          !assembling && !!data && !active && ['IDLE', 'COMPLETED'].includes(data.status) && !prefs.reducedMotion;
+          !assembling && !active && (!data || ['IDLE', 'COMPLETED'].includes(data.status)) && !prefs.reducedMotion;
         if (!idle) item.idleSince = 0;
         else if (!item.idleSince) item.idleSince = now;
         else if (!item.waypoints.length && now - item.idleSince > 8000) {
@@ -954,7 +934,7 @@ export function World({
               item.ground.x - item.location.homePosition.x,
               item.ground.z - item.location.homePosition.z,
             ) < 1
-              ? { x: 0, z: 10 }
+              ? item.location.spawn
               : item.location.homePosition,
             canWalk,
           );
@@ -1111,7 +1091,7 @@ export function World({
               },
               ...extras.map((item) => ({
                 id: item.identity ?? item.location.id,
-                visible: item.sprite.visible,
+                visible: item.avatar.group.visible,
                 status: roster.current.find((a) => a.id === item.identity)?.status,
                 ...pointState(item.sprite),
               })),
@@ -1143,6 +1123,11 @@ export function World({
           (object.material as THREE.Material).dispose();
         }
       });
+      for (const avatar of [assistantAvatar, ...extras.map(item => item.avatar)]) {
+        avatar.sprite.material.dispose();
+        avatar.atlas.dispose();
+      }
+      sheet.dispose();
       sun.shadow.dispose();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);

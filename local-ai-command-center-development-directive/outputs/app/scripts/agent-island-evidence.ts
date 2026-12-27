@@ -21,8 +21,7 @@ const p1 = read('phase-1-final-playwright.json'),
   input = read('production-input-playwright.json'),
   resilience = read('production-resilience-playwright.json'),
   vitest = read('agent-island-final-vitest.json'),
-  http = read('http-smoke-results.json'),
-  goose = read('goose-readonly-acceptance.json');
+  http = read('http-smoke-results.json');
 for (const report of [p1, p23, p4, native, p5, profile, input])
   if (report.errors?.length || !report.checks?.length)
     throw Error('Browser acceptance reports are incomplete');
@@ -166,30 +165,6 @@ try {
     'phase-4-native-playwright.json',
     'WDDM counters and native concurrent render measurement recorded.',
     'live',
-    'agent-runtime',
-  );
-  add(
-    'runtime.goose.recipe-validation',
-    'FAILED',
-    'goose-readonly-acceptance.json',
-    'Four recipes validated; coder recipe invalid (3-byte file missing title).',
-    'live',
-    'agent-runtime',
-  );
-  add(
-    'runtime.configuration-and-artifact-integrity',
-    'FAILED',
-    'goose-readonly-acceptance.json',
-    'Coder recipe differs from operator baseline; orchestrator, validation script and canonical 14-byte test artifact match.',
-    'live',
-    'agent-runtime',
-  );
-  add(
-    'runtime.goose.permission-confinement',
-    'BLOCKED',
-    'goose-readonly-acceptance.json',
-    goose.confinement,
-    'artifact-review',
     'agent-runtime',
   );
   writeFileSync(

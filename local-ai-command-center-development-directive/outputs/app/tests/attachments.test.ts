@@ -230,7 +230,7 @@ describe('persistent project knowledge dashboard', () => {
     }
     const context = (await a.request(`/api/projects/${a.project}/context`)).json();
     expect(context.objectives).toEqual(manifest.objectives);
-    expect(context.constraints).toContain('Goose execution and Phase 5 are locked.');
+    expect(context.constraints).toContain('Agent chat uses local LM Studio.');
     expect(context.knowledge).toEqual(manifest.projectKnowledge);
     expect(context.executionLocked).toBe(true);
   });
@@ -250,6 +250,6 @@ describe('persistent project knowledge dashboard', () => {
     expect(handoffSchema.parse(exportHandoff(a.store, a.project)).manifest?.constraints).toEqual([
       'Read only',
     ]);
-    expect((await a.request('/api/integrations/goose/run', {})).statusCode).toBe(403);
+    expect((await a.request('/api/integrations/goose/run', {})).statusCode).toBe(404);
   });
 });

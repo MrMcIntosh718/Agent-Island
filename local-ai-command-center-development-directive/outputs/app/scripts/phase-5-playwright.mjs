@@ -101,9 +101,9 @@ try {
   const local = page.getByLabel('Agent roster').getByRole('button', { name: /Local assistant/ });
   await local.getByText('IDLE', { exact: true }).waitFor();
   await page.waitForFunction(
-    () => window.__agentIslandState.agents.filter((a) => a.visible).length === 2,
+    () => window.__agentIslandState.agents.filter((a) => a.visible).length === 6,
   );
-  check('Two actual integration identities rendered; Goose remains locked');
+  check('Six visible avatars');
   const state = () => page.evaluate(() => window.__agentIslandState);
   const clickWorld = async (point, kind = 'click') => {
     const box = await canvas.boundingBox();
@@ -113,8 +113,8 @@ try {
   };
   await clickWorld((await state()).agents.find((a) => a.id === 'goose'));
   const chat = page.getByRole('region', { name: 'Agent chat' });
-  await chat.getByText(/Execution locked/).waitFor();
-  check('Locked sprite opens real availability panel');
+  await chat.getByLabel('Message agent').waitFor();
+  check('Coder opens LM Studio chat');
   await chat.getByRole('button', { name: 'Close agent chat' }).click();
   const idleStart = (await state()).assistant;
   await page.waitForFunction(

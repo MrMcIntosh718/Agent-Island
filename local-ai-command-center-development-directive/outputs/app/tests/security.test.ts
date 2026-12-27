@@ -165,7 +165,7 @@ describe('local API and approvals', () => {
     const a = await setup();
     const state = (await a.request('/api/state')).json();
     expect(state.commands).toHaveLength(20);
-    expect(state.integration.goose.enabled).toBe(false);
+    expect(state.integration).not.toHaveProperty('goose');
     expect(
       (await a.request('/api/chat', { projectId: a.project, text: '/dryrun delete everything' }))
         .statusCode,

@@ -665,8 +665,7 @@ export function App() {
                       <div className="notice">
                         <Shield size={15} />
                         <span>
-                          Goose execution is locked until its integration and filesystem boundary
-                          are verified.
+                          Agent replies run locally through LM Studio.
                         </span>
                       </div>
                     </div>
@@ -979,14 +978,6 @@ export function App() {
                 </div>
                 <span className="service-state">{modelError ? 'Offline' : 'Online'}</span>
               </div>
-              <div className="service">
-                <span className="status-dot unavailable" />
-                <div>
-                  <b>Goose</b>
-                  <small>Integration not verified</small>
-                </div>
-                <span className="service-state">Locked</span>
-              </div>
               <div className="divider" />
               {telemetry ? (
                 <>
@@ -1144,7 +1135,7 @@ export function App() {
         open={manifestOpen}
         onOpenChange={setManifestOpen}
         title="Persistent project state"
-        description="Objectives, paths, tasks, decisions, model assignments, evidence, logs, blockers, and next actions travel with handoffs. Stored assignments do not change Goose or LM Studio."
+        description="Objectives, paths, tasks, decisions, model assignments, evidence, logs, blockers, and next actions travel with handoffs. Stored assignments do not change LM Studio."
       >
         <textarea
           className="manifest-editor"

@@ -80,7 +80,7 @@ export function ContextDashboard({
         <span>{data.counts.messages} messages</span>
         <span>
           <Shield size={12} />
-          Goose / Phase 5 locked
+          Local LM Studio
         </span>
       </div>
       {data.summary && (

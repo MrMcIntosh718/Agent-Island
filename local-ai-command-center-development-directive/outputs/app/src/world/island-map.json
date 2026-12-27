@@ -20,19 +20,21 @@
     "x": 0,
     "z": -6
   },
+  "gatheringOffsets": {
+    "local-assistant": { "x": 0, "z": 7 },
+    "goose": { "x": 7, "z": 7 },
+    "research-slot": { "x": -5, "z": 8 },
+    "violet-slot": { "x": -3, "z": 5 },
+    "emerald-slot": { "x": 6, "z": 11 },
+    "guardian-slot": { "x": 0, "z": 12 }
+  },
   "workstations": {
-    "local-assistant": {
-      "x": -1.8,
-      "z": 0.8
-    },
-    "goose": {
-      "x": 1.8,
-      "z": 0.8
-    },
-    "research-slot": {
-      "x": 0,
-      "z": 1.9
-    }
+    "local-assistant": { "x": -2, "z": -0.6 },
+    "goose": { "x": 2, "z": -0.6 },
+    "research-slot": { "x": 0, "z": -0.6 },
+    "violet-slot": { "x": -2, "z": 2 },
+    "emerald-slot": { "x": 2, "z": 2 },
+    "guardian-slot": { "x": 0, "z": 2 }
   },
   "paths": [
     {

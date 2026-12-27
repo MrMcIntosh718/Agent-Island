@@ -59,7 +59,7 @@ export function ValidationDashboard({
           <h2>
             {workstream === 'application'
               ? 'Command Center development'
-              : 'Goose / LM Studio runtime'}
+              : 'LM Studio runtime'}
           </h2>
           {evidence.filter((e) => e.workstream === workstream).length ? (
             evidence

@@ -2,7 +2,6 @@ import type { Store } from './store.ts';
 import type { AgentStatus, WorldRoster, WorldTask, WorldPreferences } from '../shared/world.ts';
 import { defaultWorldPreferences, agentLocations } from '../shared/world.ts';
 import { loadedModels } from './lmstudio.ts';
-import { discoverGoose } from './goose.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 
@@ -42,7 +41,7 @@ export function worldAgentName(store: Store, project: string, id: string) {
   );
 }
 export function assertWorldAgent(store: Store, project: string, id: string, model: string) {
-  if (id === 'local-assistant') return;
+  if (id === 'local-assistant' || id === 'goose') return;
   const profile = registeredProfiles(store, project).find((item) => item.id === id);
   if (!profile || profile.model !== model)
     throw new Error('Agent is locked, unknown, or model does not match its registered profile');
@@ -52,6 +51,7 @@ export async function registerWorldProfile(
   project: string,
   name: string,
   model: string,
+  locationId?: string,
 ) {
   if (agentLocations.slice(0, 2).some((item) => item.name.toLowerCase() === name.toLowerCase()))
     throw new Error('Agent name already reserved');
@@ -64,8 +64,8 @@ export async function registerWorldProfile(
       throw new Error('Agent name already registered');
     const location = agentLocations
       .slice(2)
-      .find((item) => !profiles.some((p) => p.location_id === item.id));
-    if (!location) throw new Error('World office capacity reached');
+      .find((item) => (!locationId || item.id === locationId) && !profiles.some((p) => p.location_id === item.id));
+    if (!location) throw new Error(locationId ? 'Avatar is unavailable' : 'World office capacity reached');
     const id = randomUUID();
     store.run(
       'INSERT INTO world_agent_profiles VALUES(?,?,?,?,?,?)',
@@ -187,9 +187,6 @@ const statuses: Record<string, AgentStatus> = {
   interrupted: 'BLOCKED',
 };
 export async function worldRoster(store: Store, project?: string): Promise<WorldRoster> {
-  const goose = discoverGoose(
-    store.get('SELECT value FROM settings WHERE key=?', 'gooseExecutable')?.value,
-  );
   let models: string[] = [],
     reachable = false;
   try {
@@ -252,15 +249,12 @@ export async function worldRoster(store: Store, project?: string): Promise<World
       {
         id: gooseLocation.id,
         name: gooseLocation.name,
-        status: goose.available ? 'LOCKED' : 'OFFLINE',
-        models: [],
-        installed: goose.available,
+        status: statusFor(gooseLocation.id, models),
+        models,
         locationId: gooseLocation.id,
         home: gooseLocation.home,
         office: gooseLocation.office,
-        reason: goose.available
-          ? 'Execution locked pending permission and confinement acceptance'
-          : 'Goose executable unavailable',
+        reason: 'Local LM Studio assistant',
       },
       ...profiles.map((profile) => {
         const location = agentLocations.find((item) => item.id === profile.location_id)!;
