@@ -1922,8 +1922,12 @@ input[type='checkbox'] {
 .island-preferences label {display:flex;align-items:center;justify-content:space-between;gap:7px;}
 .island-preferences select {max-width:125px;}
 .island-preferences small {color:var(--muted);}
-.island-camera-actions {display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;}
-.island-camera-actions button {border:1px solid var(--border);border-radius:6px;background:var(--soft);padding:7px;font-size:11px;}
+.island-camera-actions {display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;}
+.island-camera-actions button {border:1px solid var(--border);border-radius:6px;background:var(--soft);padding:6px 8px;font-size:11px;white-space:nowrap;}
+.island-summon-badge {position:absolute;top:10px;left:10px;z-index:4;padding:5px 10px;border-radius:999px;background:rgba(11,18,32,0.82);border:1px solid rgba(243,203,118,0.55);color:#f3cb76;font-size:11px;font-weight:600;pointer-events:none;}
+.island-memory-hud {position:absolute;top:10px;right:10px;z-index:4;padding:7px 10px;border-radius:8px;background:rgba(11,18,32,0.84);border:1px solid var(--border);color:#e7eef9;font-size:11px;line-height:1.45;font-family:Consolas,monospace;pointer-events:none;}
+.island-hud-toggle {border:1px solid var(--border);border-radius:5px;background:var(--soft);color:inherit;padding:2px 7px;font-size:10px;cursor:pointer;}
+.island-hud-toggle[aria-pressed="true"] {background:#f3cb76;color:#201905;font-weight:600;}
 
 /* Keep the scene and active conversation together. The inspector remains below. */
 .world-active .content-grid { grid-template-columns:minmax(0,1fr); gap:14px; padding:0 16px 20px; }

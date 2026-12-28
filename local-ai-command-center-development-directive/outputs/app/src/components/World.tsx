@@ -91,6 +91,17 @@ export function World({
   const mount = useRef<HTMLDivElement>(null);
   const reset = useRef<() => void>(() => {});
   const [stats, setStats] = useState('Measuring…');
+  const [showHud, setShowHud] = useState(false);
+  const showHudRef = useRef(showHud);
+  showHudRef.current = showHud;
+  const [hudStats, setHudStats] = useState({
+    fps: 0,
+    draws: 0,
+    tris: 0,
+    geometries: 0,
+    textures: 0,
+    programs: 0,
+  });
   const [error, setError] = useState('');
   useEffect(() => {
     const host = mount.current!;
@@ -990,14 +1001,25 @@ export function World({
       frames++;
       totalFrames++;
       if (now - started >= 1000) {
+        const currentFps = Math.round((frames * 1000) / (now - started));
         setStats(
-          Math.round((frames * 1000) / (now - started)) +
+          currentFps +
             ' FPS · ' +
             renderer.info.render.calls +
             ' draws · ' +
             renderer.info.render.triangles.toLocaleString() +
             ' tris',
         );
+        if (showHudRef.current) {
+          setHudStats({
+            fps: currentFps,
+            draws: renderer.info.render.calls,
+            tris: renderer.info.render.triangles,
+            geometries: renderer.info.memory.geometries,
+            textures: renderer.info.memory.textures,
+            programs: renderer.info.programs?.length ?? 0,
+          });
+        }
         started = now;
         frames = 0;
       }
@@ -1150,7 +1172,6 @@ export function World({
           <button type="button" onClick={() => summon.current()} aria-keyshortcuts="Alt+J">
             Summon to HQ (Alt+J)
           </button>
-          {summoning && <span role="status">Gathering at headquarters</span>}
           <button onClick={() => focusBuilding.current()}>
             {inside ? 'Exit Black House' : 'Enter Black House'}
           </button>
@@ -1184,6 +1205,18 @@ export function World({
           position: 'relative',
         }}
       >
+        {summoning && (
+          <span role="status" className="island-summon-badge">
+            Gathering at headquarters
+          </span>
+        )}
+        {showHud && (
+          <div className="island-memory-hud" data-testid="renderer-memory-hud">
+            <div><strong>Renderer HUD</strong></div>
+            <div>FPS: {hudStats.fps} · Draws: {hudStats.draws} · Tris: {hudStats.tris.toLocaleString()}</div>
+            <div>Geometries: {hudStats.geometries} · Textures: {hudStats.textures} · Programs: {hudStats.programs}</div>
+          </div>
+        )}
         {error && <p role="alert">{error}</p>}
       </div>
       <div
@@ -1199,7 +1232,17 @@ export function World({
           Drag to orbit · Right-drag to pan · Scroll to zoom · Click characters or
           offices to chat
         </span>
-        <span aria-label="Render performance">{stats}</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <span aria-label="Render performance">{stats}</span>
+          <button
+            type="button"
+            className="island-hud-toggle"
+            aria-pressed={showHud}
+            onClick={() => setShowHud((prev) => !prev)}
+          >
+            HUD
+          </button>
+        </span>
       </div>
     </div>
   );
