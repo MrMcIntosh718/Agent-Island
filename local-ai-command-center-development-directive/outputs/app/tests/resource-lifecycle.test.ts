@@ -73,4 +73,39 @@ describe('ResourceRegistry disposal contract', () => {
     expect(lateAsset.dispose).toHaveBeenCalledTimes(1);
     expect(registry.getEntry('chunk:late')).toBeUndefined();
   });
+
+  it('warns, disposes duplicate, and throws when acquiring same id with different resource', () => {
+    const warn = vi.fn();
+    const registry = new ResourceRegistry(warn);
+    const first = { dispose: vi.fn() };
+    const duplicate = { dispose: vi.fn() };
+
+    registry.acquire('shared:atlas', 'atlas', first, { shared: true });
+    expect(() => registry.acquire('shared:atlas', 'atlas', duplicate, { shared: true })).toThrow(
+      /Conflicting resource instance/,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(duplicate.dispose).toHaveBeenCalledTimes(1);
+    expect(first.dispose).not.toHaveBeenCalled();
+  });
+
+  it('never disposes pinned shared assets on chunk unload or disposeUnpinned', () => {
+    const registry = new ResourceRegistry();
+    const pinnedAtlas = { dispose: vi.fn() };
+    const unpinnedChunk = { dispose: vi.fn() };
+
+    registry.acquire('avatar:atlas', 'atlas', pinnedAtlas, { shared: true, pinned: true });
+    registry.acquire('chunk:0,0', 'geometry', unpinnedChunk, { shared: false });
+
+    expect(registry.release('avatar:atlas')).toBe(true);
+    expect(pinnedAtlas.dispose).not.toHaveBeenCalled();
+    expect(registry.getEntry('avatar:atlas')?.disposed).toBe(false);
+
+    registry.disposeUnpinned();
+    expect(unpinnedChunk.dispose).toHaveBeenCalledTimes(1);
+    expect(pinnedAtlas.dispose).not.toHaveBeenCalled();
+
+    registry.disposeAllForTest();
+    expect(pinnedAtlas.dispose).toHaveBeenCalledTimes(1);
+  });
 });

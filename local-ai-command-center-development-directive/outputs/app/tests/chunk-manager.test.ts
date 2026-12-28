@@ -81,4 +81,172 @@ describe('ChunkManager skeleton', () => {
     expect(abortedKeys).toHaveLength(3);
     manager.disposeAll();
   });
+
+  it('keeps concurrency slot until aborted loader settles and guards stale catch by controller', async () => {
+    const resolvers = new Map<string, { resolve: () => void; reject: (err: Error) => void }>();
+    let activeCalls = 0;
+    let maxActiveCalls = 0;
+
+    const manager = new ChunkManager(
+      async ({ cx, cz }) => {
+        const key = `${cx},${cz}`;
+        activeCalls += 1;
+        maxActiveCalls = Math.max(maxActiveCalls, activeCalls);
+        try {
+          await new Promise<void>((resolve, reject) => {
+            resolvers.set(key, { resolve, reject });
+          });
+          return { dispose: vi.fn() };
+        } finally {
+          activeCalls -= 1;
+        }
+      },
+      { maxConcurrent: 2 },
+    );
+
+    manager.updateCenter(0, 0);
+    expect(manager.getInFlightCount()).toBe(2);
+
+    // Move away while 2 jobs are still unsettled — slots must remain occupied (still 2, not 4!)
+    manager.updateCenter(10, 10);
+    expect(manager.getInFlightCount()).toBe(2);
+    expect(maxActiveCalls).toBe(2);
+
+    // Reject stale jobs; slots free and new jobs start cleanly
+    for (const [k, handlers] of Array.from(resolvers.entries())) {
+      resolvers.delete(k);
+      handlers.reject(new Error('stale abort error'));
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(maxActiveCalls).toBe(2);
+    expect(manager.getInFlightCount()).toBe(2);
+
+    manager.disposeAll();
+  });
+
+  it('surfaces loader errors with retry/no-retry events and caps events[] ring buffer', async () => {
+    const errors: Array<{ key: string; retrying: boolean }> = [];
+    let attempts = 0;
+    const manager = new ChunkManager(
+      async ({ cx, cz }) => {
+        if (cx === 0 && cz === 0 && attempts === 0) {
+          attempts += 1;
+          throw new Error('transient');
+        }
+        if (cx === 1 && cz === 0) {
+          throw new Error('fatal');
+        }
+        return { dispose: vi.fn() };
+      },
+      {
+        maxConcurrent: 2,
+        maxEvents: 12,
+        maxRetries: 1,
+        retryBaseDelayMs: 5,
+        onError: (key, _err, retrying) => errors.push({ key, retrying }),
+      },
+    );
+
+    manager.updateCenter(0, 0);
+    await new Promise((r) => setTimeout(r, 80));
+
+    expect(manager.events.length).toBeLessThanOrEqual(12);
+    expect(errors.some((e) => e.key === '0,0' && e.retrying)).toBe(true);
+    expect(errors.some((e) => e.key === '1,0' && !e.retrying)).toBe(true);
+    manager.disposeAll();
+  });
+
+  it('requeues and loads a chunk after teleport-away + teleport-back while aborted job is still settling', async () => {
+    const resolvers = new Map<string, Array<() => void>>();
+    const loadCounts = new Map<string, number>();
+
+    const manager = new ChunkManager(
+      async ({ cx, cz }) => {
+        const key = `${cx},${cz}`;
+        loadCounts.set(key, (loadCounts.get(key) ?? 0) + 1);
+        await new Promise<void>((resolve) => {
+          const list = resolvers.get(key) ?? [];
+          list.push(resolve);
+          resolvers.set(key, list);
+        });
+        return { dispose: vi.fn() };
+      },
+      { maxConcurrent: 2 },
+    );
+
+    manager.updateCenter(0, 0);
+    expect(manager.getInFlightCount()).toBe(2);
+
+    // Teleport away so active jobs abort, then immediately teleport back before they settle
+    manager.updateCenter(10, 10);
+    manager.updateCenter(0, 0);
+
+    // Resolve the 2 old aborted jobs
+    for (const [k, list] of Array.from(resolvers.entries())) {
+      while (list.length > 0) {
+        list.shift()!();
+      }
+      resolvers.delete(k);
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Fresh jobs for (0,0) window should now be in-flight/queued and load cleanly
+    for (let step = 0; step < 30; step += 1) {
+      for (const [k, list] of Array.from(resolvers.entries())) {
+        while (list.length > 0) {
+          list.shift()!();
+        }
+        resolvers.delete(k);
+      }
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+
+    expect(manager.getLoadedKeys()).toContain('-1,-1');
+    expect(manager.getLoadedKeys()).toContain('0,0');
+    expect(manager.getLoadedKeys()).toHaveLength(25);
+    expect((loadCounts.get('-1,-1') ?? 0)).toBeGreaterThanOrEqual(2);
+    manager.disposeAll();
+  });
+
+  it('preserves in-flight concurrency slots across disposeAll until unsettled loaders finish', async () => {
+    const resolvers: Array<() => void> = [];
+    let activeCalls = 0;
+    let maxActiveCalls = 0;
+
+    const manager = new ChunkManager(
+      async () => {
+        activeCalls += 1;
+        maxActiveCalls = Math.max(maxActiveCalls, activeCalls);
+        try {
+          await new Promise<void>((resolve) => resolvers.push(resolve));
+          return { dispose: vi.fn() };
+        } finally {
+          activeCalls -= 1;
+        }
+      },
+      { maxConcurrent: 2 },
+    );
+
+    manager.updateCenter(0, 0);
+    expect(manager.getInFlightCount()).toBe(2);
+
+    manager.disposeAll();
+    // Slots remain occupied until unsettled loaders actually settle
+    expect(manager.getInFlightCount()).toBe(2);
+
+    manager.updateCenter(5, 5);
+    expect(manager.getInFlightCount()).toBe(2);
+    expect(maxActiveCalls).toBe(2);
+
+    while (resolvers.length > 0) {
+      resolvers.shift()!();
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(maxActiveCalls).toBe(2);
+    manager.disposeAll();
+  });
 });

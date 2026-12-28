@@ -147,7 +147,10 @@ export class ChunkManager<T extends ChunkAsset = ChunkAsset> {
 
     for (const item of ordered) {
       const key = chunkKey(item.coord.cx, item.coord.cz);
-      if (this.loaded.has(key) || this.inFlight.has(key) || this.retryTimers.has(key)) continue;
+      const existingJob = this.inFlight.get(key);
+      if (this.loaded.has(key) || (existingJob && !existingJob.controller.signal.aborted) || this.retryTimers.has(key)) {
+        continue;
+      }
       if (this.queue.some((q) => q.key === key)) continue;
       this.queue.push({ coord: item.coord, key, tier: item.tier, attempt: 0 });
     }
@@ -156,9 +159,14 @@ export class ChunkManager<T extends ChunkAsset = ChunkAsset> {
   }
 
   private pumpQueue(): void {
-    while (this.inFlight.size < this.maxConcurrent && this.queue.length > 0) {
-      const next = this.queue.shift()!;
-      if (this.inFlight.has(next.key)) continue;
+    let idx = 0;
+    while (this.inFlight.size < this.maxConcurrent && idx < this.queue.length) {
+      const candidate = this.queue[idx];
+      if (this.inFlight.has(candidate.key)) {
+        idx += 1;
+        continue;
+      }
+      const next = this.queue.splice(idx, 1)[0];
 
       const controller = new AbortController();
       this.inFlight.set(next.key, {
@@ -228,12 +236,16 @@ export class ChunkManager<T extends ChunkAsset = ChunkAsset> {
       clearTimeout(timer);
     }
     this.retryTimers.clear();
-    for (const job of this.inFlight.values()) {
-      job.controller.abort();
+    for (const [key, job] of this.inFlight.entries()) {
+      if (!job.controller.signal.aborted) {
+        job.controller.abort();
+        this.recordEvent(`abort:${key}`);
+      }
+      // Keep job in inFlight until its loader promise settles so concurrency slots are preserved
     }
-    this.inFlight.clear();
-    for (const record of this.loaded.values()) {
+    for (const [key, record] of this.loaded.entries()) {
       record.asset.dispose();
+      this.recordEvent(`evict:${key}`);
     }
     this.loaded.clear();
   }
