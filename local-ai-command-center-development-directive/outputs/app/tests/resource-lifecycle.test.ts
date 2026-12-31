@@ -108,4 +108,49 @@ describe('ResourceRegistry disposal contract', () => {
     registry.disposeAllForTest();
     expect(pinnedAtlas.dispose).toHaveBeenCalledTimes(1);
   });
+
+  describe('disposeAll slot races', () => {
+    it('disposeAllForTest un-pins, zeros refCount, disposes every entry exactly once', () => {
+      const registry = new ResourceRegistry();
+      const pinnedAtlas = { dispose: vi.fn() };
+      const unpinnedMat = { dispose: vi.fn() };
+      const normalGeo = { dispose: vi.fn() };
+
+      registry.acquire('avatar:atlas', 'atlas', pinnedAtlas, { shared: true, pinned: true });
+      registry.acquire('chunk:0,0', 'material', unpinnedMat, { shared: true });
+      registry.acquire('geom:rock', 'geometry', normalGeo, { shared: false });
+
+      // Pin and unpin one entry — should still dispose on disposeAllForTest
+      registry.unpin('avatar:atlas');
+
+      registry.disposeAllForTest();
+      expect(pinnedAtlas.dispose).toHaveBeenCalledTimes(1);
+      expect(unpinnedMat.dispose).toHaveBeenCalledTimes(1);
+      expect(normalGeo.dispose).toHaveBeenCalledTimes(1);
+
+      // All entries should be disposed
+      const manifest = registry.getManifest();
+      expect(manifest).toHaveLength(3);
+      expect(manifest.every((e) => e.disposed)).toBe(true);
+    });
+
+    it('activeCount returns 0 after disposeAllForTest even for pinned assets', () => {
+      const registry = new ResourceRegistry();
+      registry.acquire('pinned:atlas', 'atlas', { dispose: vi.fn() }, { shared: true, pinned: true });
+      expect(registry.activeCount()).toBe(1);
+
+      registry.disposeAllForTest();
+      expect(registry.activeCount()).toBe(0);
+    });
+
+    it('pin() after disposeAllForTest returns false for disposed entries', () => {
+      const registry = new ResourceRegistry();
+      registry.acquire('ghost:id', 'texture', { dispose: vi.fn() }, { shared: true });
+      expect(registry.activeCount()).toBe(1);
+
+      registry.disposeAllForTest();
+      expect(registry.pin('ghost:id')).toBe(false);
+      expect(registry.unpin('ghost:id')).toBe(false);
+    });
+  });
 });

@@ -97,6 +97,14 @@ export class ChunkManager<T extends ChunkAsset = ChunkAsset> {
     return this.center;
   }
 
+  getQueueCount(): number {
+    return this.queue.length;
+  }
+
+  getRetryTimerCount(): number {
+    return this.retryTimers.size;
+  }
+
   /**
    * Update active center (cx, cz). Always evicts out-of-range chunks before allocating new ones.
    * Aborted in-flight jobs keep their concurrency slot until their loader promise settles.

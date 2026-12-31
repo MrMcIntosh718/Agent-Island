@@ -4,6 +4,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { palace, gardens, waterfront } from '../world/estate';
 import { lagoon } from '../world/lagoon';
 import { route, type Point } from '../world/navigation';
+import { ChunkManager } from '../world/chunkManager';
+import { ResourceRegistry } from '../world/resourceLifecycle';
+import { StatusPanel, type ChunkResourceStats } from './world/StatusPanel';
 import islandMap from '../world/island-map.json';
 import crewSheet from '../../../../../agentislandsprite/ChibiClan/E0801701-2D7C-483E-B57F-91F0B99C08AA.PNG?url';
 import summonSound from '../world/summon.wav?url';
@@ -94,13 +97,11 @@ export function World({
   const [showHud, setShowHud] = useState(false);
   const showHudRef = useRef(showHud);
   showHudRef.current = showHud;
-  const [hudStats, setHudStats] = useState({
-    fps: 0,
-    draws: 0,
-    tris: 0,
-    geometries: 0,
-    textures: 0,
-    programs: 0,
+  const [chunkStats, setChunkStats] = useState<ChunkResourceStats>({
+    loadedChunks: 0,
+    inFlightChunks: 0,
+    activeResources: 0,
+    events: 0,
   });
   const [error, setError] = useState('');
   useEffect(() => {
@@ -130,6 +131,31 @@ export function World({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
     const scene = new THREE.Scene();
+    const resources = new ResourceRegistry();
+    const chunkSize = 16;
+    const chunkCoord = (x: number, z: number) => ({
+      cx: Math.floor(x / chunkSize),
+      cz: Math.floor(z / chunkSize),
+    });
+    const chunks = new ChunkManager(
+      async ({ cx, cz }, signal) => {
+        if (signal.aborted) return { dispose: () => {} };
+        const entry = resources.acquire(
+          `chunk:${cx},${cz}`,
+          'geometry',
+          { dispose: () => {} },
+          { shared: false },
+        );
+        return {
+          dispose: () => {
+            resources.release(entry.id);
+          },
+        };
+      },
+      { maxConcurrent: 2 },
+    );
+    let lastChunk = chunkCoord(0, 10);
+    chunks.updateCenter(lastChunk.cx, lastChunk.cz);
     scene.background = new THREE.Color('#75cad7');
     scene.fog = new THREE.Fog('#75cad7', 75, 145);
     const camera = new THREE.OrthographicCamera(-30, 30, 30, -30, 0.1, 200);
@@ -189,6 +215,7 @@ export function World({
       return object;
     }
     const disk = new THREE.CylinderGeometry(1, 1, 1, 96);
+    resources.acquire('shared:geometry:disk', 'geometry', disk, { shared: true, pinned: true });
     mesh(disk, sand, 0, -0.35, 0, 25, 0.65, 22.5);
     // Mottled turf and a ragged sand margin anchored to the terrain.
     grass.onBeforeCompile = shader => {
@@ -205,6 +232,8 @@ export function World({
     mesh(disk, grass, 0, -0.08, 0, 21.8, 0.25, 19.8);
     const box = new THREE.BoxGeometry(1, 1, 1);
     const cone = new THREE.ConeGeometry(1, 1, 5);
+    resources.acquire('shared:geometry:box', 'geometry', box, { shared: true, pinned: true });
+    resources.acquire('shared:geometry:cone', 'geometry', cone, { shared: true, pinned: true });
     const path = material('#d9ba88');
     const paths = islandMap.paths.map(({ x, z, width, length }) =>
       mesh(box, path, x, 0.09, z, width, 0.08, length),
@@ -456,12 +485,14 @@ export function World({
     const agent = new THREE.Object3D();
     agent.position.set(agentLocations[0].spawn.x, 1.4, agentLocations[0].spawn.z);
     const indicatorGeometry = new THREE.SphereGeometry(0.095, 8, 6);
+    resources.acquire('shared:geometry:indicator', 'geometry', indicatorGeometry, { shared: true, pinned: true });
     // One shared texture source. Each sprite has its own frame and row.
     const sheet = new THREE.TextureLoader().load(crewSheet, () => {
       for (const avatar of [assistantAvatar, ...extras.map(item => item.avatar)]) {
         avatar.atlas.needsUpdate = true;
       }
     });
+    resources.acquire('shared:texture:crew-sheet', 'texture', sheet, { shared: true, pinned: true });
     sheet.colorSpace = THREE.SRGBColorSpace;
     sheet.generateMipmaps = false;
     sheet.minFilter = THREE.LinearFilter;
@@ -474,6 +505,8 @@ export function World({
       atlas.repeat.set(104 / 1344, 116 / 756);
       atlas.offset.set((columns[0] - 52) / 1344, 1 - (rows[row] + 58) / 756);
       const spriteMaterial = new THREE.SpriteMaterial({ map: atlas, transparent: true, depthWrite: false, toneMapped: false });
+      resources.acquire(`avatar:${row}:atlas`, 'atlas', atlas, { shared: false });
+      resources.acquire(`avatar:${row}:material`, 'material', spriteMaterial, { shared: false });
       const sprite = new THREE.Sprite(spriteMaterial);
       sprite.position.y = 1.42;
       sprite.scale.set(2.51, 2.8, 1);
@@ -830,6 +863,11 @@ export function World({
         destinations = [];
       shadow.position.x = player.position.x;
       shadow.position.z = player.position.z;
+      const currentChunk = chunkCoord(player.position.x, player.position.z);
+      if (currentChunk.cx !== lastChunk.cx || currentChunk.cz !== lastChunk.cz) {
+        lastChunk = currentChunk;
+        chunks.updateCenter(currentChunk.cx, currentChunk.cz);
+      }
       const assembling = now < summonUntil;
       if (summonUntil && !assembling) {
         summonUntil = 0;
@@ -1011,13 +1049,11 @@ export function World({
             ' tris',
         );
         if (showHudRef.current) {
-          setHudStats({
-            fps: currentFps,
-            draws: renderer.info.render.calls,
-            tris: renderer.info.render.triangles,
-            geometries: renderer.info.memory.geometries,
-            textures: renderer.info.memory.textures,
-            programs: renderer.info.programs?.length ?? 0,
+          setChunkStats({
+            loadedChunks: chunks.getLoadedKeys().length,
+            inFlightChunks: chunks.getInFlightCount(),
+            activeResources: resources.activeCount(),
+            events: chunks.events.length,
           });
         }
         started = now;
@@ -1145,11 +1181,13 @@ export function World({
           (object.material as THREE.Material).dispose();
         }
       });
-      for (const avatar of [assistantAvatar, ...extras.map(item => item.avatar)]) {
-        avatar.sprite.material.dispose();
-        avatar.atlas.dispose();
-      }
-      sheet.dispose();
+      chunks.disposeAll();
+      resources.unpin('shared:geometry:disk');
+      resources.unpin('shared:geometry:box');
+      resources.unpin('shared:geometry:cone');
+      resources.unpin('shared:geometry:indicator');
+      resources.unpin('shared:texture:crew-sheet');
+      resources.disposeUnpinned();
       sun.shadow.dispose();
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
@@ -1210,13 +1248,7 @@ export function World({
             Gathering at headquarters
           </span>
         )}
-        {showHud && (
-          <div className="island-memory-hud" data-testid="renderer-memory-hud">
-            <div><strong>Renderer HUD</strong></div>
-            <div>FPS: {hudStats.fps} · Draws: {hudStats.draws} · Tris: {hudStats.tris.toLocaleString()}</div>
-            <div>Geometries: {hudStats.geometries} · Textures: {hudStats.textures} · Programs: {hudStats.programs}</div>
-          </div>
-        )}
+        {showHud && <StatusPanel stats={chunkStats} error={error || undefined} />}
         {error && <p role="alert">{error}</p>}
       </div>
       <div
